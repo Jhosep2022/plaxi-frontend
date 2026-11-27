@@ -265,6 +265,10 @@
     </div>
 
     <h3 class="seccion">Estudiantes a cargo</h3>
+    <p class="ui-ayuda">
+      Cada estudiante tiene un solo apoderado. Un apoderado puede tener a cargo
+      a varios hermanos.
+    </p>
     <div class="hijos">
       @for (h of hijos(); track $index; let i = $index) {
         <div class="hijo">
@@ -279,8 +283,13 @@
               @for (e of g.estudiantes; track e.id) {
                 <app-option
                   [value]="'' + e.id"
-                  [label]="e.nombre"
+                  [label]="
+                    apoderadoAjeno(e.id)
+                      ? e.nombre + ' · ya tiene a ' + apoderadoAjeno(e.id)
+                      : e.nombre
+                  "
                   [group]="g.label"
+                  [disabled]="!!apoderadoAjeno(e.id)"
                 />
               }
             }

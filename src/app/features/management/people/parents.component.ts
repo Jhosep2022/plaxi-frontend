@@ -238,6 +238,21 @@ export class ParentsComponent {
     pattern(s.email, PATRON_EMAIL, { message: 'Correo no válido.' });
   });
 
+  // Each student has a single guardian: a student in charge of someone else cannot be chosen
+  readonly apoderadoDe = computed(() => {
+    const nombres = new Map(this.padres.value().map((p) => [p.id, p.nombre]));
+    return new Map(
+      this.vinculos
+        .value()
+        .map((v) => [v.estudianteId, { padreId: v.padreId, nombre: nombres.get(v.padreId) ?? 'otro apoderado' }]),
+    );
+  });
+
+  apoderadoAjeno(estudianteId: number): string | null {
+    const actual = this.apoderadoDe().get(estudianteId);
+    return actual && actual.padreId !== this.editando()?.id ? actual.nombre : null;
+  }
+
   // Opciones de estudiante agrupadas por curso
   readonly opcionesEstudiante = computed(() => {
     const grupos = this.cursos().map((p) => ({
