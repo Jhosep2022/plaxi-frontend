@@ -1,35 +1,76 @@
-name: CI
+name: CI y despliegue
 
-# Builds Aulix and runs its tests on every push to main and every pull request.
-# It no longer publishes to GitHub Pages: the app is deployed with the API (see cerebro/Productos/Aulix/Despliegue.md).
+# Cada pull request y cada push: pruebas y compilación de producción.
+# Push a dev (la rama de producción): si todo pasa, publica en Cloudflare Workers (aulix.alclick.dev).
+# Así una versión con pruebas rotas nunca llega a los usuarios.
+#
+# Secretos del entorno "produccion" (Settings → Environments):
+#   CLOUDFLARE_API_TOKEN   token con la plantilla "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  ID de la cuenta de Cloudflare
+# Importante: apagar los builds automáticos de Cloudflare (Workers → aulix → Settings → Build) para no publicar dos veces.
 on:
   push:
-    branches:
-      - main
+    branches: [dev, main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
+    name: Pruebas y compilación
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Tests
+      - run: npm ci
+      - name: Pruebas
         run: npx ng test --watch=false
-
-      - name: Production build
+      - name: Compilación de producción
         run: npx ng build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aulix-dist
+          path: dist/plaxi-frontend
+          retention-days: 7
+
+  desplegar:
+    name: Publicar en Cloudflare Workers
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: produccion
+      url: https://aulix.alclick.dev
+    concurrency:
+      group: frontend-produccion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      # Publica exactamente lo que se probó y compiló en el job anterior
+      - uses: actions/download-artifact@v4
+        with:
+          name: aulix-dist
+          path: dist/plaxi-frontend
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+      - name: Comprobar desde internet
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS -o /dev/null https://aulix.alclick.dev/; then echo "Aulix respondiendo"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::https://aulix.alclick.dev no responde"; exit 1
