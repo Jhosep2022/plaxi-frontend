@@ -34,6 +34,7 @@ import {
   TipoMarcacion,
 } from '../../../core/models/time-tracking.model';
 import { todayIso } from '../../../core/utils/attendance';
+import { LectorQr, crearLectorQr, hayCamara } from '../../../core/utils/qr-reader';
 import {
   distanciaLabel,
   distanciaMetros,
@@ -51,15 +52,6 @@ interface Ubicacion {
   precision: number;
   demo?: boolean;
 }
-
-// API nativa de lectura de códigos (Chrome en Android y otros navegadores modernos)
-declare const BarcodeDetector:
-  | {
-      new (opciones: { formats: string[] }): {
-        detect(fuente: CanvasImageSource): Promise<{ rawValue: string }[]>;
-      };
-    }
-  | undefined;
 
 @Component({
   selector: 'app-time-tracking',
@@ -202,7 +194,8 @@ export class TimeTrackingComponent {
 
   // ---------- Paso 2: código (QR o manual) ----------
   readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
-  readonly puedeEscanear = typeof BarcodeDetector !== 'undefined';
+  // Con cualquier cámara: el lector del navegador o, en iPhone y computadoras, el propio (jsQR)
+  readonly puedeEscanear = hayCamara();
   readonly camaraActiva = signal(false);
   readonly codigo = signal('');
   readonly puntoDelQr = signal<number | null>(null);
@@ -269,7 +262,7 @@ export class TimeTrackingComponent {
       video.srcObject = this.flujo;
       await video.play();
       this.camaraActiva.set(true);
-      this.leerQr(new BarcodeDetector!({ formats: ['qr_code'] }), video);
+      this.leerQr(await crearLectorQr(), video);
     } catch {
       this.detenerCamara();
       this.avisos.error(
@@ -281,7 +274,7 @@ export class TimeTrackingComponent {
   // Una lectura a la vez: la siguiente empieza cuando termina la anterior. Con un intervalo fijo,
   // en un celular lento quedaban varias lecturas en curso y el mismo QR se enviaba dos veces.
   private leerQr(
-    detector: { detect(fuente: CanvasImageSource): Promise<{ rawValue: string }[]> },
+    detector: LectorQr,
     video: HTMLVideoElement,
   ): void {
     this.siguienteLectura = setTimeout(async () => {
