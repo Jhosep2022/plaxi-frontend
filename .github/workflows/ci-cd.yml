@@ -35,6 +35,21 @@ jobs:
       - run: npm ci
       - name: Pruebas
         run: npx ng test --watch=false
+      # La clave de PrimeUI no está en el repositorio (es público): se pone solo al compilar, desde el
+      # secreto del repositorio PRIMEUI_LICENSE. Sin el secreto, compila igual y PrimeNG muestra su aviso.
+      - name: Clave de PrimeUI
+        env:
+          PRIMEUI_LICENSE: ${{ secrets.PRIMEUI_LICENSE }}
+        run: |
+          if [ -z "$PRIMEUI_LICENSE" ]; then echo "::warning::Falta el secreto PRIMEUI_LICENSE"; exit 0; fi
+          node -e "
+            const fs = require('fs');
+            const f = 'src/environments/environment.prod.ts';
+            const antes = fs.readFileSync(f, 'utf8');
+            const despues = antes.replace(\"PRIMEUI_LICENSE: ''\", 'PRIMEUI_LICENSE: ' + JSON.stringify(process.env.PRIMEUI_LICENSE));
+            if (antes === despues) { console.error('No encontré PRIMEUI_LICENSE vacía en ' + f); process.exit(1); }
+            fs.writeFileSync(f, despues);
+          "
       - name: Compilación de producción
         run: npx ng build
       - uses: actions/upload-artifact@v4
