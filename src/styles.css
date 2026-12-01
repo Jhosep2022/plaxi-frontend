@@ -88,3 +88,110 @@ body {
     padding: 0 !important;
   }
 }
+
+/* ---------- Scroll con la estética de Aulix ----------
+   Fino, azul noche translúcido y sin carril: se nota cuando hace falta, no compite con el contenido. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(10, 10, 35, 0.22) transparent;
+}
+
+*:hover {
+  scrollbar-color: rgba(10, 10, 35, 0.38) transparent;
+}
+
+/* Safari y navegadores sin scrollbar-color */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(10, 10, 35, 0.22) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(10, 10, 35, 0.38);
+}
+
+/* ---------- Pestañas que se deslizan (aulas, tareas, perfil…) ----------
+   Sin barra visible: se deslizan con el dedo o la rueda del mouse. Un desvanecido en el borde avisa que hay
+   más pestañas y desaparece al llegar al final. */
+[role='tablist'] {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+}
+
+[role='tablist']::-webkit-scrollbar {
+  display: none;
+}
+
+/* Con mouse no hay dedo para deslizar: ahí queda una barra mínima, apenas visible */
+@media (hover: hover) and (pointer: fine) {
+  [role='tablist'] {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(10, 10, 35, 0.14) transparent;
+  }
+
+  [role='tablist']::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+}
+
+@property --fade-inicio {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-fin {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pestanas-desvanecido {
+  from {
+    --fade-inicio: 0px;
+    --fade-fin: 32px;
+  }
+  12% {
+    --fade-inicio: 32px;
+  }
+  88% {
+    --fade-fin: 32px;
+  }
+  to {
+    --fade-inicio: 32px;
+    --fade-fin: 0px;
+  }
+}
+
+/* Solo donde el navegador sabe animar con el scroll (Chrome y Edge); en los demás, sin desvanecido */
+@supports (animation-timeline: scroll()) {
+  [role='tablist'] {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--fade-inicio),
+      #000 calc(100% - var(--fade-fin)),
+      transparent 100%
+    );
+    animation: pestanas-desvanecido linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role='tablist'] {
+    scroll-behavior: auto;
+  }
+}
