@@ -81,6 +81,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # La acción instala Wrangler 3 si no se le pide otro, y ese no publica un Worker de solo archivos
+          # (wrangler.jsonc sin "main"): falla con "Missing entry-point". Los builds de Cloudflare ya usaban la 4.
+          wranglerVersion: '4'
           command: deploy
       - name: Comprobar desde internet
         run: |
