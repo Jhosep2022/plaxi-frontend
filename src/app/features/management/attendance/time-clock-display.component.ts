@@ -10,6 +10,7 @@ import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { timer, map, tap } from 'rxjs';
 import { TimeTrackingService } from '../../../services/time-tracking.service';
 import { QrComponent } from '../../../shared/ui/qr.component';
+import { enlaceMarcacion } from '../../../core/utils/time-tracking';
 
 @Component({
   selector: 'app-time-clock-display',
@@ -29,10 +30,7 @@ import { QrComponent } from '../../../shared/ui/qr.component';
         <section class="centro">
           <div class="qr-marco">
             @if (remaining() > 0 && !display.error()) {
-              <app-qr
-                [texto]="data.contenido"
-                etiqueta="Código QR de marcación"
-              />
+              <app-qr [texto]="enlace()" etiqueta="Código QR de marcación" />
             } @else {
               <p>Actualizando código…</p>
             }
@@ -40,10 +38,14 @@ import { QrComponent } from '../../../shared/ui/qr.component';
           <div class="lateral">
             <h2>Escanea para marcar</h2>
             <ol>
-              <li>Abre Aulix en tu celular → <strong>Marcación</strong>.</li>
-              <li>Permite tu ubicación.</li>
-              <li>Escanea este código o escribe el número.</li>
+              <li>Escanea el código con la <strong>cámara de tu celular</strong>.</li>
+              <li>Toca el enlace: se abre Aulix con el código puesto.</li>
+              <li>Permite tu ubicación y listo.</li>
             </ol>
+            <p class="alternativa">
+              ¿Sin cámara? Abre Aulix → <strong>Marcación</strong> y escribe el
+              número.
+            </p>
             @if (remaining() > 0 && !display.error()) {
               <p class="codigo">
                 {{ data.codigo.slice(0, 3) }} {{ data.codigo.slice(3) }}
@@ -92,6 +94,13 @@ export class TimeClockDisplayComponent {
         Math.floor((this.now() - this.receivedAt()) / 1000),
     ),
   );
+  // El QR lleva un enlace a Aulix, para abrirlo con la cámara normal de cualquier celular
+  readonly enlace = computed(() => {
+    const data = this.display.hasValue() ? this.display.value() : null;
+    return data
+      ? enlaceMarcacion(location.origin, this.espacio(), data.punto.id, data.codigo)
+      : '';
+  });
   readonly time = computed(() =>
     new Date(this.now()).toLocaleTimeString('es', {
       hour: '2-digit',

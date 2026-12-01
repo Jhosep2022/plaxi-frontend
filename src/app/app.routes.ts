@@ -11,6 +11,7 @@ import {
   termsGuard,
 } from './core/guards/session.guards';
 import { announcementLinkGuard } from './core/guards/announcement-link.guard';
+import { timeClockLinkGuard } from './core/guards/time-clock-link.guard';
 import { AppLayoutComponent } from './layouts/app-layout/app-layout.component';
 
 // Estructura general:
@@ -80,6 +81,13 @@ export const routes: Routes = [
   {
     path: 'comunicado/:espacio/:id',
     canActivate: [announcementLinkGuard],
+    children: [],
+  },
+
+  // Link of the time-clock QR: opened with the phone's own camera (iPhone too); signs in if needed
+  {
+    path: 'marcar/:espacio',
+    canActivate: [timeClockLinkGuard],
     children: [],
   },
 

@@ -69,10 +69,16 @@ h2 {
 }
 
 ol {
-  margin: 0 0 28px;
+  margin: 0 0 12px;
   padding-left: 22px;
   font-size: 19px;
   line-height: 1.7;
+}
+
+.alternativa {
+  margin: 0 0 24px;
+  font-size: 15px;
+  opacity: 0.8;
 }
 
 .codigo {

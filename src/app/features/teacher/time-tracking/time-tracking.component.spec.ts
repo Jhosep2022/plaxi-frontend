@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of } from 'rxjs';
 import { SessionService } from '../../../core/auth/session.service';
 import { Marcacion, PuntoMarcacion } from '../../../core/models/time-tracking.model';
@@ -70,6 +71,34 @@ describe('Marcar entrada y salida', () => {
     enCamino.complete();
     await Promise.all([primero, segundo]);
     expect(service.recordEntry).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks on its own when opened from the QR link, once the teacher is at the school', async () => {
+    const { service } = montar(() => of({ id: 1, tipo: 'entrada', fecha: '2026-12-01' } as Marcacion));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'docente/marcacion', component: TimeTrackingComponent }]),
+        { provide: TimeTrackingService, useValue: service },
+        { provide: NotificationService, useValue: jasmine.createSpyObj<NotificationService>('NotificationService', ['success', 'error']) },
+        {
+          provide: SessionService,
+          useValue: { activeSpace: () => ({ id: 1, slug: 'colegio' }), userId: () => 3, roleRoute: (...s: (string | number)[]) => ['/docente', ...s] },
+        },
+      ],
+    });
+    spyOn(navigator.geolocation, 'getCurrentPosition').and.callFake((ok) =>
+      ok({ coords: { latitude: punto.latitud, longitude: punto.longitud, accuracy: 5 } } as GeolocationPosition),
+    );
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl('/docente/marcacion?p=7&c=042913', TimeTrackingComponent);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(service.recordEntry).toHaveBeenCalledTimes(1);
+    expect(service.recordEntry.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ puntoId: 7, codigo: '042913', tipo: 'entrada' }));
+    expect(component.resultado()).not.toBeNull();
+    // El código ya no queda en la dirección
+    expect(TestBed.inject(Router).url).toBe('/docente/marcacion');
   });
 
   it('shows an already saved entry as done, not as an error', async () => {

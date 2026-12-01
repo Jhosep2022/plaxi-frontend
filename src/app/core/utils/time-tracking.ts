@@ -21,10 +21,41 @@ export function distanciaLabel(metros: number): string {
     : `${(metros / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
-// Lee el contenido de un QR de marcación (null si no es de Aulix). Acepta el prefijo viejo quizwiz- por si una pantalla quedó abierta.
+// Enlace que lleva el QR de la pantalla: la cámara normal de cualquier celular (también iPhone) lo abre
+// en Aulix con el punto y el código ya puestos.
+export function enlaceMarcacion(
+  origen: string,
+  slug: string,
+  puntoId: number,
+  codigo: string,
+): string {
+  return `${origen}/marcar/${encodeURIComponent(slug)}?p=${puntoId}&c=${codigo}`;
+}
+
+// Punto y código válidos de un enlace de marcación (los parámetros p y c)
+export function puntoYCodigo(
+  p: string | null,
+  c: string | null,
+): { puntoId: number; codigo: string } | null {
+  const puntoId = Number(p);
+  return Number.isInteger(puntoId) && puntoId > 0 && /^\d{6}$/.test(c ?? '')
+    ? { puntoId, codigo: c! }
+    : null;
+}
+
+// Lee el contenido de un QR de marcación (null si no es de Aulix): el enlace actual o el formato anterior
+// aulix-marcacion:punto:código (y el prefijo viejo quizwiz-, por si una pantalla quedó abierta).
 export function leerQr(
   texto: string,
 ): { puntoId: number; codigo: string } | null {
-  const m = /^(?:aulix|quizwiz)-marcacion:(\d+):(\d{6})$/.exec(texto.trim());
-  return m ? { puntoId: Number(m[1]), codigo: m[2] } : null;
+  const limpio = texto.trim();
+  const m = /^(?:aulix|quizwiz)-marcacion:(\d+):(\d{6})$/.exec(limpio);
+  if (m) return { puntoId: Number(m[1]), codigo: m[2] };
+  try {
+    const url = new URL(limpio);
+    if (!/^\/marcar\/[^/]+\/?$/.test(url.pathname)) return null;
+    return puntoYCodigo(url.searchParams.get('p'), url.searchParams.get('c'));
+  } catch {
+    return null;
+  }
 }

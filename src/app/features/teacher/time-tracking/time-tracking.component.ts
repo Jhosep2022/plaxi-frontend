@@ -4,13 +4,15 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
@@ -36,6 +38,7 @@ import {
   distanciaLabel,
   distanciaMetros,
   leerQr,
+  puntoYCodigo,
 } from '../../../core/utils/time-tracking';
 import { TimeTrackingService } from '../../../services/time-tracking.service';
 import { NotificationService } from '../../../shared/ui/notification.service';
@@ -208,8 +211,36 @@ export class TimeTrackingComponent {
   private flujo: MediaStream | null = null;
   private siguienteLectura: ReturnType<typeof setTimeout> | null = null;
 
+  // Llegó desde el QR de la pantalla (enlace /marcar/...): el código ya viene puesto
+  private envioAutomatico = false;
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.detenerCamara());
+    this.usarEnlaceDelQr();
+    // Se envía solo cuando ya se sabe dónde está el docente y qué le toca (entrada o salida)
+    effect(() => {
+      const listo =
+        this.dentroDelRadio() &&
+        this.marcaciones.hasValue() &&
+        !this.marcaciones.isLoading() &&
+        this.siguiente() !== null &&
+        !this.enviando();
+      if (!this.envioAutomatico || !listo) return;
+      this.envioAutomatico = false;
+      untracked(() => void this.enviar());
+    });
+  }
+
+  private usarEnlaceDelQr(): void {
+    const parametros = inject(ActivatedRoute).snapshot.queryParamMap;
+    const datos = puntoYCodigo(parametros.get('p'), parametros.get('c'));
+    if (!datos) return;
+    // Se quita el código de la dirección: vence en segundos y no debe reusarse al recargar
+    void inject(Router).navigate([], { queryParams: {}, replaceUrl: true });
+    this.iniciar();
+    this.puntoDelQr.set(datos.puntoId);
+    this.codigo.set(datos.codigo);
+    this.envioAutomatico = true;
   }
 
   // El <video> ya está en la página (oculto): se conecta la cámara y recién entonces se muestra.
