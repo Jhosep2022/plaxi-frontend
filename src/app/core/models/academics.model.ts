@@ -90,6 +90,12 @@ export function paraleloLabel(p: Pick<Paralelo, 'nivel' | 'grado' | 'letra'>): s
   return `${gradoLabel(p.nivel, p.grado)} ${p.letra}`;
 }
 
+export function classGroupLabel(group: Pick<Paralelo, 'nivel' | 'grado' | 'letra' | 'turno'>): string {
+  const level = NIVELES.find(({ id }) => id === group.nivel)?.label;
+  const shift = TURNOS.find(({ id }) => id === group.turno)?.label;
+  return [paraleloLabel(group), level, shift].filter(Boolean).join(' · ');
+}
+
 // ---------- Materias ----------
 export type IconoMateria =
   | 'calculadora' | 'atomo' | 'matraz' | 'libro' | 'idioma' | 'historia'

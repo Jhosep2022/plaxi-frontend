@@ -22,6 +22,7 @@ import {
 import {
   IconoMateria,
   NIVELES,
+  TURNOS,
   compararParalelos,
   paraleloLabel,
 } from '../core/models/academics.model';
@@ -63,6 +64,7 @@ import {
   ItemActividad,
   ItemProximo,
   ResumenData,
+  ScheduleRange,
 } from '../shared/dashboard/dashboard.models';
 import { subjectIcon } from '../shared/ui/academic-icons';
 import { AcademicsService } from './academics.service';
@@ -73,7 +75,7 @@ import {
   ComunicadoRecibido,
   AnnouncementsService,
 } from './announcements.service';
-import { SelectedChildService } from './selected-child.service';
+import { SelectedChildService, type Hijo } from './selected-child.service';
 import { SchedulesService } from './schedules.service';
 import { TimeTrackingService } from './time-tracking.service';
 import { AccountProfileService } from './account-profile.service';
@@ -112,14 +114,14 @@ export class SchoolSummaryService {
     );
   }
 
-  obtener(membresia: Membership, usuarioId: number): Observable<ResumenData> {
+  obtener(membresia: Membership, usuarioId: number, child?: Hijo): Observable<ResumenData> {
     switch (membresia.rol) {
       case 'docente':
         return this.docente(membresia, usuarioId);
       case 'estudiante':
         return this.estudiante(membresia, usuarioId);
       case 'padre':
-        return this.padre(membresia, usuarioId);
+        return this.padre(membresia, child);
       default:
         return this.direccion(membresia, usuarioId);
     }
@@ -369,10 +371,10 @@ export class SchoolSummaryService {
   // ---------- Padre / tutor legal ----------
   private padre(
     { espacio }: Membership,
-    usuarioId: number,
+    child?: Hijo,
   ): Observable<ResumenData> {
     const base = `/${espacio.slug}/padre`;
-    return this.hijoActivo.activo().pipe(
+    return (child ? of(child) : this.hijoActivo.activo()).pipe(
       switchMap((hijo) => {
         if (!hijo)
           return throwError(
@@ -750,13 +752,14 @@ export class SchoolSummaryService {
                   ]
                 : []),
             ],
-            horario: clasesDelColegioHoy(datos),
+            horario: schoolWeekSchedule(datos, dayOfWeek(hoy)),
             proximos: {
               titulo: 'Alertas',
               verTodo: `${base}/reportes`,
               items: alertas.slice(0, 4),
             },
             lista: {
+              kind: 'attendance-by-parallel',
               titulo: 'Asistencia por paralelo',
               verTodo: `${base}/reportes/asistencia`,
               items: porParalelo,
@@ -1101,52 +1104,59 @@ function horarioDeHoy(
       icono: subjectIcon(item.icono),
       tono: item.tono,
     }));
-  return conRango(titulo, eventos);
+  return { titulo, eventos, ...getScheduleRange(eventos) };
 }
 
-// Todas las clases del colegio de hoy (dirección): materia · curso, docente · aula
-function clasesDelColegioHoy(datos: DatosHorario): ResumenData['horario'] {
-  const hoy = dayOfWeek(todayIso());
-  const curso = new Map(datos.paralelos.map((p) => [p.id, paraleloLabel(p)]));
-  const eventos: EventoHorario[] = itemsDeClases(
-    datos,
-    datos.clases.filter((c) => c.dia === hoy),
-    'paralelo',
-  )
-    .sort(
-      (a, b) =>
-        a.inicio.localeCompare(b.inicio) ||
-        (curso.get(a.paraleloId) ?? '').localeCompare(
-          curso.get(b.paraleloId) ?? '',
-        ),
-    )
-    .map((item) => ({
-      titulo: `${item.titulo} · ${curso.get(item.paraleloId) ?? ''}`,
-      detalle: `${item.detalle[0]} · ${item.detalle[1]}`,
-      inicio: item.inicio,
-      fin: item.fin,
-      icono: subjectIcon(item.icono),
-      tono: item.tono,
-    }));
-  return conRango('Clases de hoy en el colegio', eventos);
+const WEEKDAY_LABELS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+function schoolWeekSchedule(schedule: DatosHorario, today: number): ResumenData['horario'] {
+  const groupLabels = new Map(schedule.paralelos.map((group) => [group.id, paraleloLabel(group)]));
+  const groupOptions = [...schedule.paralelos].sort(compararParalelos).map((group) => {
+    const level = NIVELES.find((option) => option.id === group.nivel)?.label;
+    const shift = TURNOS.find((option) => option.id === group.turno)?.label;
+    return { id: group.id, label: `${level} · ${paraleloLabel(group)} · ${shift}` };
+  });
+  const classesByDay = agrupar(itemsDeClases(schedule, schedule.clases, 'paralelo'), (entry) => entry.dia);
+  const weekdays = WEEKDAY_LABELS.map((label, index) => {
+    const classes = classesByDay.get(index + 1) ?? [];
+    const events = classes
+      .sort((first, second) =>
+        first.inicio.localeCompare(second.inicio) ||
+        (groupLabels.get(first.paraleloId) ?? '').localeCompare(groupLabels.get(second.paraleloId) ?? ''),
+      )
+      .map((entry) => ({
+        groupId: entry.paraleloId,
+        titulo: entry.titulo,
+        detalle: `${entry.detalle[0]} · ${entry.detalle[1]}`,
+        inicio: entry.inicio,
+        fin: entry.fin,
+        icono: subjectIcon(entry.icono),
+        tono: entry.tono,
+      }));
+    return { label, eventos: events, ...getScheduleRange(events) };
+  });
+  const { eventos, desde, hasta } = weekdays[today - 1];
+  const todaySchedule = { eventos, desde, hasta };
+  return {
+    titulo: 'Horario del colegio',
+    ...todaySchedule,
+    schoolWeek: {
+      groups: groupOptions,
+      days: [{ label: 'Hoy', ...todaySchedule }, ...weekdays.filter((_, index) => index !== today - 1)],
+    },
+  };
 }
 
-function conRango(
-  titulo: string,
-  eventos: EventoHorario[],
-): ResumenData['horario'] {
-  if (!eventos.length)
-    return { titulo, desde: '07:00', hasta: '14:00', eventos };
-  const desde = Math.max(0, toMinutes(eventos[0].inicio) - 30);
-  const hasta = Math.min(
+function getScheduleRange(events: EventoHorario[]): Omit<ScheduleRange, 'eventos'> {
+  if (!events.length) return { desde: '07:00', hasta: '14:00' };
+  const start = Math.max(0, toMinutes(events[0].inicio) - 30);
+  const end = Math.min(
     24 * 60 - 1,
-    Math.max(...eventos.map((e) => toMinutes(e.fin))) + 30,
+    Math.max(...events.map((event) => toMinutes(event.fin))) + 30,
   );
   return {
-    titulo,
-    desde: toTime(desde - (desde % 30)),
-    hasta: toTime(hasta + ((30 - (hasta % 30)) % 30)),
-    eventos,
+    desde: toTime(start - (start % 30)),
+    hasta: toTime(end + ((30 - (end % 30)) % 30)),
   };
 }
 

@@ -133,26 +133,19 @@
               <input id="reg-curso" class="ui-input" placeholder="Ej. Excel desde cero" [formField]="accountForm.curso" />
             </div>
             <div class="ui-campo">
-              <span id="reg-categoria-label" class="categoria-label">Categoría</span>
-              <div class="categoria-control">
-                <button type="button" class="ui-input categoria-trigger" aria-labelledby="reg-categoria-label" [attr.aria-expanded]="categoryOpen()" aria-controls="reg-categoria-lista" [disabled]="!accountDetails().curso.trim()" (click)="categoryOpen.set(!categoryOpen()); addingCategory.set(false)">
-                  <span [class.categoria-placeholder]="!accountDetails().categoria">{{ accountDetails().categoria || 'Elige una categoría' }}</span>
-                  <fa-icon [icon]="faChevronDown" />
-                </button>
-                @if (categoryOpen()) {
-                  <div id="reg-categoria-lista" class="categoria-menu">
-                    <input class="ui-input categoria-buscar" aria-label="Buscar categoría" placeholder="Buscar categoría…" [value]="categorySearch()" (input)="categorySearch.set($any($event.target).value)" (keydown.escape)="categoryOpen.set(false)" />
-                    <div class="categoria-resultados" role="listbox" aria-labelledby="reg-categoria-label">
-                      @for (category of categories.value(); track category.id) {
-                        <button type="button" role="option" class="categoria-opcion" [attr.aria-selected]="accountDetails().categoria === category.name" (click)="selectCategory(category.name)">{{ category.name }}</button>
-                      } @empty {
-                        <span class="categoria-vacia">{{ categories.isLoading() ? 'Buscando categorías…' : categories.error() ? 'No pudimos cargar las categorías.' : 'No encontramos esa categoría.' }}</span>
-                      }
-                    </div>
-                    <button type="button" class="categoria-agregar" (click)="newCategory.set(categorySearch()); categoryOpen.set(false); addingCategory.set(true); categoryError.set('')"><fa-icon [icon]="faPlus" /> Agregar categoría</button>
-                  </div>
+              <label for="reg-categoria">Categoría</label>
+              <app-select inputId="reg-categoria" ariaLabel="Categoría" placeholder="Elige una categoría" searchPlaceholder="Buscar categoría…"
+                [value]="accountDetails().categoria" [disabled]="!accountDetails().curso.trim()"
+                [searchable]="true" [searchExternally]="true" [showRawValue]="true"
+                [emptyText]="categories.isLoading() ? 'Buscando categorías…' : categories.error() ? 'No pudimos cargar las categorías.' : 'No encontramos esa categoría.'"
+                createLabel="Agregar categoría"
+                (valueChange)="selectCategory($event)" (searchChange)="categorySearch.set($event)" (createRequested)="startCategoryCreation($event)">
+                @if (categories.hasValue() && !categories.isLoading()) {
+                  @for (category of categories.value(); track category.id) {
+                    <app-option [value]="category.name" [label]="category.name" />
+                  }
                 }
-              </div>
+              </app-select>
               @if (!accountDetails().curso.trim()) { <span class="ui-ayuda">Escribe el nombre del curso para elegir su categoría.</span> }
               @if (addingCategory()) {
                 <div class="categoria-nueva">

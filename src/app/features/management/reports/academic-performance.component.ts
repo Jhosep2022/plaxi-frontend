@@ -14,6 +14,10 @@ import { BarChartComponent, ColumnChartComponent, ChartItem } from '../../../sha
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
 import { SELECT } from '../../../shared/ui/select.component';
+import { injectPrintMode } from '../../../shared/reports/print-mode';
+import { ListSearchComponent } from '../../../shared/ui/list-search.component';
+import { createListView } from '../../../shared/ui/list-view';
+import { PaginationComponent } from '../../../shared/ui/pagination.component';
 
 const ANUAL = -1;
 
@@ -34,7 +38,7 @@ interface ReporteRendimiento {
 @Component({
   selector: 'app-academic-performance-report',
   host: { class: 'ui-pagina' },
-  imports: [...SELECT, FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent],
+  imports: [...SELECT, FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent, ListSearchComponent, PaginationComponent],
   templateUrl: './academic-performance.component.html',
   styleUrls: ['./reports.css'],
 })
@@ -43,6 +47,7 @@ export class AcademicPerformanceComponent {
   private http = inject(HttpClient);
   private session = inject(SessionService);
   private readonly espacioId = this.session.activeSpace()!.id;
+  private readonly printing = injectPrintMode();
 
   readonly ANUAL = ANUAL;
   readonly faChartLine = faChartLine;
@@ -95,8 +100,20 @@ export class AcademicPerformanceComponent {
 
   // Students with at least one failed subject
   readonly enRiesgo = computed(() =>
-    (this.datos.value()?.enRiesgo ?? []).map((e) => ({ estudiante: e.nombre, curso: e.curso, reprobadas: e.reprobadas, promedio: e.promedio ?? 0 })),
+    (this.datos.value()?.enRiesgo ?? []).map((e) => ({ id: e.estudianteId, estudiante: e.nombre, curso: e.curso, reprobadas: e.reprobadas, promedio: e.promedio ?? 0 })),
   );
+
+  readonly courses = createListView(this.porCurso, { pageSize: 8, searchText: (course) => course.etiqueta, showAll: this.printing });
+  readonly subjects = createListView(this.materiasCriticas, {
+    pageSize: 10,
+    searchText: (subject) => [subject.materia, subject.curso, subject.docente].join(' '),
+    showAll: this.printing,
+  });
+  readonly studentsAtRisk = createListView(this.enRiesgo, {
+    pageSize: 10,
+    searchText: (student) => [student.estudiante, student.curso, ...student.reprobadas.map((grade) => grade.materia)].join(' '),
+    showAll: this.printing,
+  });
 
   nombrePeriodo(): string {
     return this.periodo() === ANUAL ? 'Promedio anual' : this.gestion()?.periodos[this.periodo()]?.nombre ?? '';
@@ -104,12 +121,12 @@ export class AcademicPerformanceComponent {
 
   exportarMaterias(): void {
     downloadCsv(`materias-con-reprobados-${this.nombrePeriodo()}`, ['Curso', 'Materia', 'Docente', 'Promedio', 'Reprobados', 'Estudiantes'],
-      this.materiasCriticas().map((m) => [m.curso, m.materia, m.docente, m.promedio, m.reprobados, m.total]));
+      this.subjects.filtered().map((m) => [m.curso, m.materia, m.docente, m.promedio, m.reprobados, m.total]));
   }
 
   exportarRiesgo(): void {
     downloadCsv(`estudiantes-en-riesgo-${this.nombrePeriodo()}`, ['Estudiante', 'Curso', 'Materias reprobadas', 'Detalle', 'Promedio'],
-      this.enRiesgo().map((e) => [e.estudiante, e.curso, e.reprobadas.length, e.reprobadas.map((r) => `${r.materia} (${r.nota})`).join(', '), e.promedio]));
+      this.studentsAtRisk.filtered().map((e) => [e.estudiante, e.curso, e.reprobadas.length, e.reprobadas.map((r) => `${r.materia} (${r.nota})`).join(', '), e.promedio]));
   }
 
   imprimir(): void {

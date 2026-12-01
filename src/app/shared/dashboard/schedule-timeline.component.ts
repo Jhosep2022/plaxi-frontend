@@ -49,7 +49,7 @@ const toTime = (minutos: number) =>
   `,
   template: `
     @if (eventos().length === 0) {
-      <p class="vacio">No tienes actividades programadas para hoy.</p>
+      <p class="vacio">{{ emptyMessage() ?? 'No tienes actividades programadas para hoy.' }}</p>
     } @else {
       <div class="lienzo"><div class="zona">
         <div class="horas">
@@ -92,6 +92,8 @@ export class ScheduleTimelineComponent {
   readonly eventos = input.required<EventoHorario[]>();
   readonly desde = input('07:00');
   readonly hasta = input('17:00');
+  readonly showCurrentTime = input(true);
+  readonly emptyMessage = input<string | undefined>();
 
   // Hora actual, actualizada cada minuto
   private readonly reloj = toSignal(timer(0, 60_000).pipe(map(() => new Date())), { initialValue: new Date() });
@@ -114,6 +116,7 @@ export class ScheduleTimelineComponent {
   });
 
   readonly ahora = computed(() => {
+    if (!this.showCurrentTime()) return null;
     const fecha = this.reloj();
     const minutos = fecha.getHours() * 60 + fecha.getMinutes();
     const { min, max } = this.rango();

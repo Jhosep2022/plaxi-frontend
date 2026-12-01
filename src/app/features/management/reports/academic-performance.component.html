@@ -44,7 +44,12 @@
     <section class="ui-card seccion">
       <h2>Promedio por curso</h2>
       <span class="ui-ayuda">En tono crema, los cursos con menos del 90% de notas aprobadas.</span>
-      <app-bar-chart [items]="porCurso()" [max]="config()?.notaMaxima ?? 100" />
+      @if (porCurso().length) {
+        <app-list-search label="Buscar curso" [(value)]="courses.query" [count]="courses.filtered().length" [total]="porCurso().length" units="cursos" />
+      }
+      <app-bar-chart [items]="courses.visible()" [max]="config()?.notaMaxima ?? 100"
+        [vacio]="porCurso().length ? 'Ningún curso coincide con la búsqueda.' : 'Sin cursos evaluados en este periodo.'" />
+      <app-pagination label="Páginas de promedio por curso" [pageCount]="courses.pageCount()" [(page)]="courses.page" />
     </section>
     <section class="ui-card seccion">
       <h2>Distribución de notas</h2>
@@ -57,14 +62,17 @@
   <section class="ui-card seccion">
     <h2>
       Materias con reprobados
-      <button type="button" class="ui-btn ui-btn--secundario exportar" (click)="exportarMaterias()" [disabled]="!materiasCriticas().length"><fa-icon [icon]="faFileCsv" /> Exportar CSV</button>
+      <button type="button" class="ui-btn ui-btn--secundario exportar" (click)="exportarMaterias()" [disabled]="!subjects.filtered().length"><fa-icon [icon]="faFileCsv" /> Exportar CSV</button>
     </h2>
     <span class="ui-ayuda">Ordenadas por porcentaje de reprobados: conviene revisarlas con su docente.</span>
+    @if (materiasCriticas().length) {
+      <app-list-search label="Buscar materia, curso o docente" [(value)]="subjects.query" [count]="subjects.filtered().length" [total]="materiasCriticas().length" />
+    }
     <div class="ui-tabla-contenedor">
       <table class="ui-tabla" id="tabla-materias">
         <thead><tr><th>Materia</th><th>Curso</th><th>Docente</th><th class="num">Promedio</th><th class="num">Reprobados</th></tr></thead>
         <tbody>
-          @for (m of materiasCriticas(); track m.curso + m.materia) {
+          @for (m of subjects.visible(); track $index) {
             <tr>
               <td><strong>{{ m.materia }}</strong></td>
               <td>{{ m.curso }}</td>
@@ -73,24 +81,28 @@
               <td class="num"><span class="ui-badge alerta">{{ m.reprobados }} de {{ m.total }}</span></td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="vacio">Ninguna materia tiene reprobados en este periodo. 🎉</td></tr>
+            <tr><td colspan="5" class="vacio">{{ materiasCriticas().length ? 'Ninguna materia coincide con la búsqueda.' : 'Ninguna materia tiene reprobados en este periodo.' }}</td></tr>
           }
         </tbody>
       </table>
     </div>
+    <app-pagination label="Páginas de materias con reprobados" [pageCount]="subjects.pageCount()" [(page)]="subjects.page" />
   </section>
 
   <section class="ui-card seccion separada">
     <h2>
       Estudiantes en riesgo
-      <button type="button" class="ui-btn ui-btn--secundario exportar" (click)="exportarRiesgo()" [disabled]="!enRiesgo().length"><fa-icon [icon]="faFileCsv" /> Exportar CSV</button>
+      <button type="button" class="ui-btn ui-btn--secundario exportar" (click)="exportarRiesgo()" [disabled]="!studentsAtRisk.filtered().length"><fa-icon [icon]="faFileCsv" /> Exportar CSV</button>
     </h2>
     <span class="ui-ayuda">Estudiantes con al menos una materia por debajo de {{ config()?.notaAprobacion }}.</span>
+    @if (enRiesgo().length) {
+      <app-list-search label="Buscar estudiante, curso o materia" [(value)]="studentsAtRisk.query" [count]="studentsAtRisk.filtered().length" [total]="enRiesgo().length" units="estudiantes" />
+    }
     <div class="ui-tabla-contenedor">
       <table class="ui-tabla" id="tabla-riesgo">
         <thead><tr><th>Estudiante</th><th>Curso</th><th>Materias reprobadas</th><th class="num">Promedio</th></tr></thead>
         <tbody>
-          @for (e of enRiesgo(); track e.estudiante + e.curso) {
+          @for (e of studentsAtRisk.visible(); track e.id) {
             <tr>
               <td><strong>{{ e.estudiante }}</strong></td>
               <td>{{ e.curso }}</td>
@@ -102,10 +114,11 @@
               <td class="num">{{ e.promedio }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="vacio">Ningún estudiante tiene materias reprobadas.</td></tr>
+            <tr><td colspan="4" class="vacio">{{ enRiesgo().length ? 'Ningún estudiante coincide con la búsqueda.' : 'Ningún estudiante tiene materias reprobadas.' }}</td></tr>
           }
         </tbody>
       </table>
     </div>
+    <app-pagination label="Páginas de estudiantes en riesgo" [pageCount]="studentsAtRisk.pageCount()" [(page)]="studentsAtRisk.page" />
   </section>
 }

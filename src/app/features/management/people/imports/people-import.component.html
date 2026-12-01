@@ -72,17 +72,16 @@
         <h2>Prepara la planilla</h2>
         <p>Descarga la plantilla con los cursos de tu colegio. Solo cuatro datos son obligatorios.</p>
       </div>
-      <label class="ui-campo"
-        >Gestión de destino
-        <select class="ui-input" [value]="yearId() ?? ''" [disabled]="busy() || queued()" (change)="selectYear($any($event.target).value)">
-          <option value="" disabled>Selecciona una gestión</option>
+      <div class="ui-campo">
+        <label for="import-year">Gestión de destino</label>
+        <app-select inputId="import-year" ariaLabel="Gestión de destino" placeholder="Selecciona una gestión"
+          [value]="'' + (yearId() ?? '')" [disabled]="busy() || queued()" (valueChange)="selectYear($event)">
           @for (year of years.value(); track year.id) {
-            <option [value]="year.id" [disabled]="year.estado === 'cerrada'">
-              {{ year.anio }}{{ year.estado === 'activa' ? ' · activa' : year.estado === 'cerrada' ? ' · cerrada' : '' }}
-            </option>
+            <app-option [value]="year.id" [disabled]="year.estado === 'cerrada'"
+              [label]="year.anio + (year.estado === 'activa' ? ' · activa' : year.estado === 'cerrada' ? ' · cerrada' : '')" />
           }
-        </select>
-      </label>
+        </app-select>
+      </div>
     </div>
 
     <ul class="requisitos">
@@ -269,26 +268,29 @@
         <p class="mensaje aviso">{{ message }}</p>
       }
       @for (field of editorValues(); track field.key; let index = $index) {
-        <label class="ui-campo"
-          ><span class="ui-etiqueta">{{ field.label }}</span>
+        <div class="ui-campo">
+          <label [for]="'import-edit-' + field.key">{{ field.label }}</label>
           @if (field.key === 'curso') {
-            <select class="ui-input" [formField]="editorForm[index].text">
-              <option value="">Elige un curso de esta gestión</option>
+            <app-select [inputId]="'import-edit-' + field.key" [ariaLabel]="field.label"
+              placeholder="Elige un curso de esta gestión" [formField]="editorForm[index].text">
+              <app-option value="" label="Elige un curso de esta gestión" />
               @for (option of courseOptions(); track option) {
-                <option [value]="option">{{ option }}</option>
+                <app-option [value]="option" [label]="option" />
               }
-            </select>
+            </app-select>
           } @else if (field.key === 'parentesco' || field.key === 'tutorParentesco') {
-            <select class="ui-input" [formField]="editorForm[index].text">
-              <option value="">Elige parentesco</option>
-              <option value="madre">Madre</option>
-              <option value="padre">Padre</option>
-              <option value="tutor">Tutor</option>
-            </select>
+            <app-select [inputId]="'import-edit-' + field.key" [ariaLabel]="field.label"
+              placeholder="Elige parentesco" [formField]="editorForm[index].text">
+              <app-option value="" label="Elige parentesco" />
+              <app-option value="madre" label="Madre" />
+              <app-option value="padre" label="Padre" />
+              <app-option value="tutor" label="Tutor" />
+            </app-select>
           } @else {
             <input
               class="ui-input"
               type="text"
+              [id]="'import-edit-' + field.key"
               [formField]="editorForm[index].text"
               [attr.list]="field.key === 'hijoCi' ? 'import-child-options' : null"
               [placeholder]="field.key === 'fechaNacimiento' ? 'DD/MM/AAAA' : ''"
@@ -304,7 +306,7 @@
               }
             </datalist>
           }
-        </label>
+        </div>
       }
     </div>
   }

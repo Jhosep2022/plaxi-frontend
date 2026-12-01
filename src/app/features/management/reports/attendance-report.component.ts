@@ -4,7 +4,7 @@ import { forkJoin } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faClock, faFileCsv, faFileMedical, faPrint, faUserCheck, faUserXmark } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../core/auth/session.service';
-import { compararParalelos, paraleloLabel } from '../../../core/models/academics.model';
+import { classGroupLabel, compararParalelos } from '../../../core/models/academics.model';
 import { RegistroAsistencia } from '../../../core/models/attendance.model';
 import { contar, formatShortDate, todayIso, addDays } from '../../../core/utils/attendance';
 import { downloadCsv } from '../../../core/utils/reports';
@@ -13,6 +13,10 @@ import { AttendanceService } from '../../../services/attendance.service';
 import { BarChartComponent, ColumnChartComponent, ChartItem } from '../../../shared/reports/charts.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { injectPrintMode } from '../../../shared/reports/print-mode';
+import { ListSearchComponent } from '../../../shared/ui/list-search.component';
+import { createListView } from '../../../shared/ui/list-view';
+import { PaginationComponent } from '../../../shared/ui/pagination.component';
 
 const META = 90; // % de asistencia esperado; por debajo se marca en tono de advertencia
 
@@ -20,7 +24,7 @@ const META = 90; // % de asistencia esperado; por debajo se marca en tono de adv
 @Component({
   selector: 'app-attendance-report',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent],
+  imports: [FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent, ListSearchComponent, PaginationComponent],
   templateUrl: './attendance-report.component.html',
   styleUrls: ['./reports.css'],
 })
@@ -28,6 +32,7 @@ export class AttendanceReportComponent {
   private academico = inject(AcademicsService);
   private asistencia = inject(AttendanceService);
   private readonly espacioId = inject(SessionService).activeSpace()!.id;
+  private readonly printing = injectPrintMode();
 
   readonly META = META;
   readonly faClock = faClock;
@@ -61,7 +66,7 @@ export class AttendanceReportComponent {
     if (!d) return [];
     return [...d.paralelos].sort(compararParalelos).flatMap((p) => {
       const c = contar(this.registros().filter((r) => r.paraleloId === p.id));
-      return c.total ? [{ etiqueta: paraleloLabel(p), valor: c.porcentaje, texto: `${c.porcentaje}%`, detalle: `${c.ausente} faltas · ${c.atraso} atrasos`, alerta: c.porcentaje < META }] : [];
+      return c.total ? [{ etiqueta: classGroupLabel(p), valor: c.porcentaje, texto: `${c.porcentaje}%`, detalle: `${c.ausente} faltas · ${c.atraso} atrasos`, alerta: c.porcentaje < META }] : [];
     });
   });
 
@@ -95,18 +100,24 @@ export class AttendanceReportComponent {
   readonly estudiantes = computed(() => {
     const d = this.datos.value();
     if (!d) return [];
-    const cursos = new Map(d.paralelos.map((p) => [p.id, paraleloLabel(p)]));
+    const cursos = new Map(d.paralelos.map((p) => [p.id, classGroupLabel(p)]));
     const porEstudiante = new Map<number, RegistroAsistencia[]>();
     for (const r of this.registros()) porEstudiante.set(r.estudianteId, [...(porEstudiante.get(r.estudianteId) ?? []), r]);
     return d.estudiantes
       .filter((e) => porEstudiante.has(e.id))
-      .map((e) => ({ nombre: e.nombre, curso: cursos.get(e.paraleloId) ?? 'Sin curso', conteo: contar(porEstudiante.get(e.id)!) }))
+      .map((e) => ({ id: e.id, nombre: e.nombre, curso: cursos.get(e.paraleloId) ?? 'Sin curso', conteo: contar(porEstudiante.get(e.id)!) }))
       .filter((x) => x.conteo.ausente || x.conteo.atraso)
       .sort((a, b) => b.conteo.ausente - a.conteo.ausente || b.conteo.atraso - a.conteo.atraso || a.conteo.porcentaje - b.conteo.porcentaje);
   });
 
-  readonly verTodos = signal(false);
-  readonly estudiantesVisibles = computed(() => (this.verTodos() ? this.estudiantes() : this.estudiantes().slice(0, 15)));
+  readonly courses = createListView(this.porCurso, { pageSize: 8, searchText: (course) => course.etiqueta, showAll: this.printing });
+  readonly days = createListView(this.porDia, { pageSize: 12, showAll: this.printing });
+  readonly subjects = createListView(this.porMateria, { pageSize: 8, searchText: (subject) => subject.etiqueta, showAll: this.printing });
+  readonly studentsWithAbsences = createListView(this.estudiantes, {
+    pageSize: 10,
+    searchText: (student) => student.nombre + ' ' + student.curso,
+    showAll: this.printing,
+  });
 
   cambiarDesde(valor: string): void {
     if (valor && valor <= this.hasta()) this.desde.set(valor);
@@ -118,7 +129,7 @@ export class AttendanceReportComponent {
 
   exportar(): void {
     downloadCsv(`asistencia-${this.desde()}-a-${this.hasta()}`, ['Estudiante', 'Curso', 'Clases', 'Faltas', 'Atrasos', 'Licencias', '% asistencia'],
-      this.estudiantes().map((e) => [e.nombre, e.curso, e.conteo.total, e.conteo.ausente, e.conteo.atraso, e.conteo.licencia, e.conteo.porcentaje]));
+      this.studentsWithAbsences.filtered().map((e) => [e.nombre, e.curso, e.conteo.total, e.conteo.ausente, e.conteo.atraso, e.conteo.licencia, e.conteo.porcentaje]));
   }
 
   imprimir(): void {

@@ -11,6 +11,7 @@ import { NotificationService } from '../../../shared/ui/notification.service';
 import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { SELECT } from '../../../shared/ui/select.component';
 import { fechaBolivia, horaBolivia } from '../../../core/utils/bolivia-time';
 import { getErrorMessage } from '../academics/academics.ui';
 
@@ -24,7 +25,7 @@ interface Celda {
 @Component({
   selector: 'app-grade-corrections',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, Tooltip, DrawerComponent, EmptyStateComponent, PageHeaderComponent],
+  imports: [FaIconComponent, Tooltip, DrawerComponent, EmptyStateComponent, PageHeaderComponent, ...SELECT],
   styles: `
     .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; background: var(--cream-soft); color: var(--cream-strong); font-size: 14px; line-height: 1.5; }
@@ -52,24 +53,27 @@ interface Celda {
     />
 
     <div class="filtros">
-      <label class="ui-campo"
-        ><span class="ui-etiqueta">Curso y materia</span>
-        <select class="ui-input" [value]="clave()" (change)="clave.set($any($event.target).value)">
-          <option value="">Elige un curso y una materia</option>
+      <div class="ui-campo">
+        <label for="grade-correction-class">Curso y materia</label>
+        <app-select inputId="grade-correction-class" ariaLabel="Curso y materia" placeholder="Elige un curso y una materia"
+          [value]="clave()" (valueChange)="clave.set($event)">
+          <app-option value="" label="Elige un curso y una materia" />
           @for (opcion of opciones(); track opcion.clave) {
-            <option [value]="opcion.clave">{{ opcion.paralelo }} · {{ opcion.materia }} — {{ opcion.docente }}</option>
+            <app-option [value]="opcion.clave" [label]="opcion.paralelo + ' · ' + opcion.materia + ' — ' + opcion.docente" />
           }
-        </select>
-      </label>
-      <label class="ui-campo"
-        ><span class="ui-etiqueta">Periodo cerrado</span>
-        <select class="ui-input" [value]="periodo() ?? ''" [disabled]="!elegida()" (change)="elegirPeriodo($any($event.target).value)">
-          <option value="">{{ elegida() && !periodosCerrados().length ? 'Ningún periodo cerrado' : 'Elige el periodo' }}</option>
+        </app-select>
+      </div>
+      <div class="ui-campo">
+        <label for="grade-correction-period">Periodo cerrado</label>
+        @let periodPlaceholder = elegida() && !periodosCerrados().length ? 'Ningún periodo cerrado' : 'Elige el periodo';
+        <app-select inputId="grade-correction-period" ariaLabel="Periodo cerrado" [placeholder]="periodPlaceholder"
+          [value]="'' + (periodo() ?? '')" [disabled]="!elegida()" (valueChange)="elegirPeriodo($event)">
+          <app-option value="" [label]="periodPlaceholder" />
           @for (p of periodosCerrados(); track p.indice) {
-            <option [value]="p.indice">{{ p.nombre }}</option>
+            <app-option [value]="p.indice" [label]="p.nombre" />
           }
-        </select>
-      </label>
+        </app-select>
+      </div>
     </div>
 
     <p class="aviso">

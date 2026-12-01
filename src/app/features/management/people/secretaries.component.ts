@@ -3,10 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faPen, faPlus, faUserShield } from '@fortawesome/free-solid-svg-icons';
+import { faPen, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../core/auth/session.service';
 import { environment } from '../../../../environments/environment';
-import { iniciales } from '../../../core/models/people.model';
+import { AvatarComponent } from '../../../shared/ui/avatar.component';
 import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { NotificationService } from '../../../shared/ui/notification.service';
@@ -20,7 +20,8 @@ interface Secretaria {
   primerApellido: string;
   segundoApellido: string;
   ci: string;
-  correo: string;
+  correo: string | null;
+  avatar?: string | null;
   telefono: string;
   activa: boolean;
   usuario: string | null;
@@ -34,7 +35,7 @@ const VACIA = { nombres: '', primerApellido: '', segundoApellido: '', ci: '', co
 @Component({
   selector: 'app-secretaries',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, PageHeaderComponent, DrawerComponent, EmptyStateComponent],
+  imports: [FaIconComponent, PageHeaderComponent, DrawerComponent, EmptyStateComponent, AvatarComponent],
   styleUrls: ['./people.css'],
   template: `
     <app-page-header miga="Personas" titulo="Secretaría"
@@ -49,17 +50,25 @@ const VACIA = { nombres: '', primerApellido: '', segundoApellido: '', ci: '', co
     } @else {
       <div class="ui-card ui-tabla-contenedor">
         <table class="ui-tabla">
-          <thead><tr><th>Nombre</th><th>CI</th><th>Cuenta</th><th>Estado</th><th></th></tr></thead>
+          <thead><tr><th>Nombre</th><th>CI</th><th>Correo</th><th>Cuenta</th><th>Estado</th><th></th></tr></thead>
           <tbody>
             @for (s of lista.value(); track s.id) {
               <tr>
-                <td><strong>{{ s.nombre }}</strong>@if (s.correo) { <small class="secundario">{{ s.correo }}</small> }</td>
+                <td>
+                  <div class="persona">
+                    <app-avatar [avatar]="s.avatar" [name]="s.nombre" [size]="36" />
+                    <strong>{{ s.nombre }}</strong>
+                  </div>
+                </td>
                 <td>{{ s.ci }}</td>
+                <td>{{ s.correo || 'Sin correo' }}</td>
                 <td>{{ s.usuario ?? '—' }} · {{ s.cuentaActivada ? 'activada' : 'pendiente de activar' }}</td>
                 <td><span class="ui-badge" [class.tono-lima]="s.activa">{{ s.activa ? 'Con acceso' : 'Sin acceso' }}</span></td>
-                <td class="acciones">
-                  <button type="button" class="ui-btn ui-btn--icono" (click)="editar(s)" [attr.aria-label]="'Editar a ' + s.nombre"><fa-icon [icon]="faPen" /></button>
-                  <button type="button" class="ui-btn ui-btn--secundario" [disabled]="guardando()" (click)="cambiarAcceso(s)">{{ s.activa ? 'Quitar acceso' : 'Devolver acceso' }}</button>
+                <td>
+                  <div class="acciones">
+                    <button type="button" class="ui-btn ui-btn--icono" (click)="editar(s)" [attr.aria-label]="'Editar a ' + s.nombre"><fa-icon [icon]="faPen" /></button>
+                    <button type="button" class="ui-btn ui-btn--secundario" [disabled]="guardando()" (click)="cambiarAcceso(s)">{{ s.activa ? 'Quitar acceso' : 'Devolver acceso' }}</button>
+                  </div>
                 </td>
               </tr>
             }
@@ -91,10 +100,8 @@ export class SecretariesComponent {
   private readonly avisos = inject(NotificationService);
   private readonly base = `${environment.API_URL}/espacios/${inject(SessionService).activeSpace()!.slug}/secretarias`;
 
-  readonly iniciales = iniciales;
   readonly faPen = faPen;
   readonly faPlus = faPlus;
-  readonly faUserShield = faUserShield;
 
   readonly lista = rxResource({ stream: () => this.http.get<Secretaria[]>(this.base) });
   readonly abierto = signal(false);

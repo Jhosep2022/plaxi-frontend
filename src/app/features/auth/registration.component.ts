@@ -5,7 +5,7 @@ import { firstValueFrom, of, switchMap, timer } from 'rxjs';
 import { FormField, form, maxLength, pattern, required, submit, validate } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
-  faArrowLeft, faArrowRight, faBookOpen, faChalkboardTeacher, faCheck, faChevronDown, faCircleExclamation, faEye, faEyeSlash, faLink, faPlus, faSchool, faTicket, faVideo,
+  faArrowLeft, faArrowRight, faBookOpen, faChalkboardTeacher, faCheck, faCircleExclamation, faEye, faEyeSlash, faLink, faSchool, faTicket, faVideo,
 } from '@fortawesome/free-solid-svg-icons';
 import { SessionService, forgetReturnUrl } from '../../core/auth/session.service';
 import type { RegistrationResult, AccountType } from '../../core/models/auth.model';
@@ -16,13 +16,14 @@ import { readApiError } from '../../core/api/api-error';
 import { CourseCategoryApiService } from '../../core/api/course-category-api.service';
 import { PATRON_CORREO, PATRON_USUARIO } from '../../services/account-profile.service';
 import { PasswordStrengthComponent } from '../../shared/ui/password-strength.component';
+import { SELECT } from '../../shared/ui/select.component';
 
 type RegistrationStep = 1 | 2 | 3 | 4; // 4 = cuenta creada
 
 // Crear cuenta en pasos: tipo de cuenta, datos personales, y la academia (docente) o el curso (estudiante)
 @Component({
   selector: 'app-registro',
-  imports: [FormField, RouterLink, FaIconComponent, PasswordStrengthComponent],
+  imports: [FormField, RouterLink, FaIconComponent, PasswordStrengthComponent, ...SELECT],
   templateUrl: './registration.component.html',
   styleUrls: ['./auth.css', './registration.component.css'],
 })
@@ -37,12 +38,10 @@ export class RegistrationComponent implements OnInit {
   readonly faBookOpen = faBookOpen;
   readonly faChalkboardTeacher = faChalkboardTeacher;
   readonly faCheck = faCheck;
-  readonly faChevronDown = faChevronDown;
   readonly faCircleExclamation = faCircleExclamation;
   readonly faEye = faEye;
   readonly faEyeSlash = faEyeSlash;
   readonly faLink = faLink;
-  readonly faPlus = faPlus;
   readonly faSchool = faSchool;
   readonly faTicket = faTicket;
   readonly faVideo = faVideo;
@@ -73,12 +72,17 @@ export class RegistrationComponent implements OnInit {
   readonly savingCategory = signal(false);
   readonly newCategory = signal('');
   readonly categoryError = signal('');
-  readonly categoryOpen = signal(false);
+
+  startCategoryCreation(query: string): void {
+    this.newCategory.set(query);
+    this.addingCategory.set(true);
+    this.categoryError.set('');
+  }
 
   selectCategory(name: string): void {
     this.accountDetails.update((details) => ({ ...details, categoria: name }));
     this.categoryError.set('');
-    this.categoryOpen.set(false);
+    this.addingCategory.set(false);
     this.categorySearch.set('');
   }
 

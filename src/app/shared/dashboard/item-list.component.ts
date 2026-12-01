@@ -51,7 +51,7 @@ import { ItemActividad, ItemLista } from './dashboard.models';
   `,
 })
 export class ItemListComponent {
-  readonly items = input.required<(ItemLista | ItemActividad)[]>();
+  readonly items = input.required<readonly (ItemLista | ItemActividad)[]>();
   readonly vacio = input('No hay elementos para mostrar.');
   readonly faChevronRight = faChevronRight;
 

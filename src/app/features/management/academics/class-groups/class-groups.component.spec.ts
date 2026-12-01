@@ -63,11 +63,11 @@ describe('Class groups with actual academic requests', () => {
     }
     await flushReads();
     expect(fixture.componentInstance.gestion.value()?.anio).toBe(2026);
-    const picker: HTMLSelectElement = fixture.nativeElement.querySelector(
-      'app-page-header select',
-    );
-    picker.value = '82';
-    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    const picker: HTMLButtonElement = fixture.nativeElement.querySelector('#class-group-year');
+    picker.click();
+    fixture.detectChanges();
+    const options = Array.from(picker.closest('app-select')!.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+    options.find((option) => option.textContent?.includes('2027'))!.click();
     await flushReads();
     expect(fixture.componentInstance.gestion.value()?.anio).toBe(2027);
     expect(requestedYears).toContain('82');

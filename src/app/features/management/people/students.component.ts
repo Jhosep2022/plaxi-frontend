@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { AvatarComponent } from '../../../shared/ui/avatar.component';
 import { Tooltip } from 'primeng/tooltip';
 import { formatDateWithYear } from '../../../core/utils/attendance';
@@ -25,8 +25,11 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../core/auth/session.service';
 import {
+  NIVELES,
+  classGroupLabel,
   compararParalelos,
   paraleloLabel,
+  type Paralelo,
 } from '../../../core/models/academics.model';
 import { Estudiante } from '../../../core/models/attendance.model';
 import {
@@ -83,6 +86,8 @@ export class StudentsComponent {
   private readonly espacioId = inject(SessionService).activeSpace()!.id;
 
   readonly SIN_CURSO = SIN_CURSO;
+  readonly levels = NIVELES;
+  readonly classGroupLabel = classGroupLabel;
   readonly iniciales = iniciales;
   readonly paraleloLabel = paraleloLabel;
   readonly fechaLarga = formatDateWithYear;
@@ -125,9 +130,13 @@ export class StudentsComponent {
   readonly cursos = computed(() =>
     [...this.paralelos.value()].sort(compararParalelos),
   );
-  private readonly cursoPorId = computed(
-    () => new Map(this.paralelos.value().map((p) => [p.id, paraleloLabel(p)])),
-  );
+  private readonly coursesById = computed(() => new Map(this.cursos().map((group) => [group.id, group])));
+
+  readonly selectedLevel = signal('todos');
+  readonly filteredCourses = computed(() => {
+    const level = this.selectedLevel();
+    return this.cursos().filter((group) => level === 'todos' || group.nivel === level);
+  });
 
   // Padres / tutores de cada estudiante: "Rosa Quispe (Madre)"
   readonly tutoresDe = computed(() => {
@@ -141,7 +150,14 @@ export class StudentsComponent {
   });
 
   readonly busqueda = signal('');
-  readonly curso = signal<string>('todos');
+  readonly curso = linkedSignal<Paralelo[], string>({
+    source: this.filteredCourses,
+    computation: (courses, previous) => {
+      const selection = previous?.value ?? 'todos';
+      if (selection === SIN_CURSO && this.selectedLevel() === 'todos') return selection;
+      return courses.some((group) => String(group.id) === selection) ? selection : 'todos';
+    },
+  });
 
   readonly conteo = computed(() => {
     const todos = this.estudiantes.value();
@@ -156,8 +172,10 @@ export class StudentsComponent {
   readonly visibles = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
     const curso = this.curso();
+    const level = this.selectedLevel();
     return this.estudiantes
       .value()
+      .filter((student) => level === 'todos' || this.coursesById().get(student.paraleloId)?.nivel === level)
       .filter(
         (e) =>
           curso === 'todos' ||
@@ -174,7 +192,8 @@ export class StudentsComponent {
   });
 
   cursoDe(e: Estudiante): string {
-    return this.cursoPorId().get(e.paraleloId) ?? '';
+    const group = this.coursesById().get(e.paraleloId);
+    return group ? classGroupLabel(group) : '';
   }
 
   edadDe(e: Estudiante): number {

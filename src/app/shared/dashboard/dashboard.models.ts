@@ -30,6 +30,26 @@ export interface EventoHorario {
   tono: Tono;
 }
 
+export interface ScheduleRange {
+  eventos: EventoHorario[];
+  desde: string;
+  hasta: string;
+}
+
+interface SchoolScheduleEvent extends EventoHorario {
+  groupId: number;
+}
+
+interface SchoolScheduleDay extends ScheduleRange {
+  label: string;
+  eventos: SchoolScheduleEvent[];
+}
+
+interface SchoolWeekSchedule {
+  days: SchoolScheduleDay[];
+  groups: { id: number; label: string }[];
+}
+
 export interface ItemProximo {
   titulo: string;
   icono: IconDefinition;
@@ -88,9 +108,9 @@ export interface ResumenData {
   subtitulo: string;
   accion?: Accion;
   progreso: TarjetaProgreso[];
-  horario: { titulo: string; eventos: EventoHorario[]; desde: string; hasta: string };
+  horario: ScheduleRange & { titulo: string; schoolWeek?: SchoolWeekSchedule };
   proximos: Bloque<ItemProximo>;
-  lista: Bloque<ItemLista>;
+  lista: Bloque<ItemLista> & { kind?: 'attendance-by-parallel' };
   perfil: ResumenPerfil;
   actividad: Bloque<ItemActividad>;
   asistente: { sugerencia: string };

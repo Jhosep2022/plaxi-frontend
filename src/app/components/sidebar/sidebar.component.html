@@ -36,13 +36,15 @@
       }
 
       <!-- Avatar + menú de usuario -->
-      <div class="user-menu-wrapper">
+      <app-select #userDropdown class="user-menu-wrapper" placement="side" [ariaLabel]="'Menú de ' + fullName()"
+        [actionTrigger]="userTrigger" [actionItems]="userActions" />
+      <ng-template #userTrigger>
         <button
           type="button"
           class="avatar"
-          (click)="userMenuOpen.set(!userMenuOpen())"
+          (click)="userDropdown.toggle()"
           aria-haspopup="menu"
-          [attr.aria-expanded]="userMenuOpen()"
+          [attr.aria-expanded]="userDropdown.open()"
           [attr.aria-label]="'Menú de ' + fullName()">
           @if (profile(); as p) {
             <app-avatar [avatar]="p.avatar" [imageUrl]="p.imagenUrl" [firstName]="p.nombre" [lastName]="p.primerApellido" [size]="36" label="" />
@@ -51,26 +53,26 @@
           }
         </button>
 
-        @if (userMenuOpen()) {
-          <div class="user-menu" role="menu">
+      </ng-template>
+      <ng-template #userActions>
+          <div class="user-menu">
             <div class="user-menu-header">
               <span class="user-name">{{ fullName() }}</span>
               @if (rol(); as rol) {
                 <span class="user-role">{{ rolLabel[rol] }}</span>
               }
             </div>
-            <a role="menuitem" [routerLink]="link('perfil')" (click)="cerrarMenus()">
+            <a role="menuitem" [routerLink]="link('perfil')">
               <fa-icon [icon]="faUserCircle" /> Mi perfil
             </a>
-            <a role="menuitem" [routerLink]="link('perfil/seguridad')" (click)="cerrarMenus()">
+            <a role="menuitem" [routerLink]="link('perfil/seguridad')">
               <fa-icon [icon]="faEdit" /> Seguridad
             </a>
             <button type="button" role="menuitem" class="logout" (click)="logout()">
               <fa-icon [icon]="faSignOutAlt" /> Cerrar sesión
             </button>
           </div>
-        }
-      </div>
+      </ng-template>
     </div>
   </nav>
 
@@ -79,13 +81,15 @@
     <nav class="panel" [attr.aria-label]="modulo.label">
       <!-- Selector de espacio (colegio / academia) -->
       @if (espacio(); as espacio) {
-        <div class="espacio-wrapper">
+        <app-select #spaceDropdown class="espacio-wrapper" ariaLabel="Cambiar espacio"
+          [actionTrigger]="spaceTrigger" [actionItems]="spaceActions" />
+        <ng-template #spaceTrigger>
           <button
             type="button"
             class="espacio-btn"
-            (click)="espacioMenuOpen.set(!espacioMenuOpen())"
+            (click)="spaceDropdown.toggle()"
             aria-haspopup="menu"
-            [attr.aria-expanded]="espacioMenuOpen()">
+            [attr.aria-expanded]="spaceDropdown.open()">
             <span class="espacio-icono">
               <fa-icon [icon]="espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
             </span>
@@ -98,20 +102,20 @@
             <fa-icon [icon]="faChevronDown" class="espacio-chevron" />
           </button>
 
-          @if (espacioMenuOpen()) {
-            <div class="espacio-menu" role="menu">
+        </ng-template>
+        <ng-template #spaceActions>
+            <div class="espacio-menu">
               @for (m of session.memberships(); track m.espacio.id) {
-                <a role="menuitem" [routerLink]="session.homeRoute(m)" [class.actual]="m.espacio.id === espacio.id" (click)="cerrarMenus()">
+                <a role="menuitem" [routerLink]="session.homeRoute(m)" [class.actual]="m.espacio.id === espacio.id">
                   <fa-icon [icon]="m.espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
                   <span>{{ m.espacio.nombre }} <small>{{ rolLabel[m.rol] }}</small></span>
                 </a>
               }
-              <a role="menuitem" routerLink="/espacios" class="todos" (click)="cerrarMenus()">
+              <a role="menuitem" routerLink="/espacios" class="todos">
                 <fa-icon [icon]="faTableCells" /> Ver todos mis espacios
               </a>
             </div>
-          }
-        </div>
+        </ng-template>
       }
 
       <header class="panel-header">

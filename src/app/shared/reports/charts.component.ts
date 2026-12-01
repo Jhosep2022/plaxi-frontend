@@ -11,21 +11,9 @@ export interface ChartItem {
 // Barras horizontales: una fila por elemento (curso, docente…)
 @Component({
   selector: 'app-bar-chart',
-  styles: `
-    :host { display: flex; flex-direction: column; gap: 10px; }
-    .fila { display: grid; grid-template-columns: minmax(90px, 140px) 1fr 56px; align-items: center; gap: 10px; font-size: 13px; }
-    .etiqueta { display: flex; flex-direction: column; min-width: 0; }
-    .etiqueta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .etiqueta small { font-size: 11px; color: var(--muted); }
-    .pista { height: 12px; border-radius: 6px; background: var(--page-bg); overflow: hidden; }
-    .pista span { display: block; height: 100%; border-radius: 6px; background: var(--lime-green); transition: width 0.3s; }
-    .pista span.alerta { background: #d9b48f; }
-    .valor { font-weight: bold; text-align: right; }
-    .valor.alerta { color: var(--cream-strong); }
-    .vacio { font-size: 13px; color: var(--muted); }
-  `,
+  styleUrl: './bar-chart.component.css',
   template: `
-    @for (i of items(); track i.etiqueta) {
+    @for (i of items(); track $index) {
       <div class="fila">
         <span class="etiqueta"><strong [title]="i.etiqueta">{{ i.etiqueta }}</strong>@if (i.detalle) { <small>{{ i.detalle }}</small> }</span>
         <span class="pista"><span [class.alerta]="i.alerta" [style.width.%]="ancho(i.valor)"></span></span>
@@ -37,7 +25,7 @@ export interface ChartItem {
   `,
 })
 export class BarChartComponent {
-  readonly items = input.required<ChartItem[]>();
+  readonly items = input.required<readonly ChartItem[]>();
   readonly max = input<number | null>(100); // null = el mayor valor de la lista
   readonly vacio = input('Sin datos en este rango.');
 
@@ -81,7 +69,7 @@ export class BarChartComponent {
   `,
 })
 export class ColumnChartComponent {
-  readonly items = input.required<ChartItem[]>();
+  readonly items = input.required<readonly ChartItem[]>();
   readonly max = input<number | null>(null);
   readonly vacio = input('Sin datos en este rango.');
 

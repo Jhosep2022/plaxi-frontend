@@ -1,10 +1,10 @@
-import { Component, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { Component, ViewEncapsulation, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPrint, faQrcode, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../core/auth/session.service';
-import { paraleloLabel } from '../../../core/models/academics.model';
+import { NIVELES, classGroupLabel, compararParalelos } from '../../../core/models/academics.model';
 import { formatDateWithYear } from '../../../core/utils/attendance';
 import { type AccessCard, type AccessCardSheet, PeopleService } from '../../../services/people.service';
 import { NotificationService } from '../../../shared/ui/notification.service';
@@ -23,6 +23,7 @@ const ESTADOS: Record<Exclude<AccessCard['estado'], 'pendiente'>, string> = {
 // already identified. The direction prints them and the teacher hands them out in class.
 @Component({
   selector: 'app-access-cards',
+  host: { class: 'ui-pagina' },
   imports: [FaIconComponent, PageHeaderComponent, QrComponent, ...SELECT],
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -31,10 +32,19 @@ const ESTADOS: Record<Exclude<AccessCard['estado'], 'pendiente'>, string> = {
 
       <section class="ui-card tarjetas-elegir">
         <div class="ui-campo">
+          <label for="tarjetas-nivel">Nivel</label>
+          <app-select inputId="tarjetas-nivel" ariaLabel="Nivel" [(value)]="selectedLevel">
+            <app-option value="todos" label="Todos los niveles" />
+            @for (level of levels; track level.id) {
+              <app-option [value]="level.id" [label]="level.label" />
+            }
+          </app-select>
+        </div>
+        <div class="ui-campo">
           <label for="tarjetas-paralelo">Paralelo</label>
-          <app-select inputId="tarjetas-paralelo" placeholder="Elige el paralelo" [(value)]="paraleloId">
-            @for (p of paralelos.value() ?? []; track p.id) {
-              <app-option [value]="p.id" [label]="label(p)" />
+          <app-select inputId="tarjetas-paralelo" ariaLabel="Paralelo" placeholder="Elige el paralelo" [(value)]="paraleloId">
+            @for (p of filteredGroups(); track p.id) {
+              <app-option [value]="p.id" [label]="classGroupLabel(p)" />
             }
           </app-select>
         </div>
@@ -96,7 +106,7 @@ const ESTADOS: Record<Exclude<AccessCard['estado'], 'pendiente'>, string> = {
     }
   `,
   styles: `
-    .tarjetas-elegir { display: grid; grid-template-columns: minmax(200px, 320px) auto; gap: 12px 16px; align-items: end; margin-bottom: 16px; }
+    .tarjetas-elegir { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 320px) max-content; gap: 12px 16px; align-items: end; margin-bottom: 16px; }
     .tarjetas-elegir .ui-ayuda { grid-column: 1 / -1; margin: 0; }
     .tarjetas-resumen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .tarjetas-sin { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
@@ -112,8 +122,9 @@ const ESTADOS: Record<Exclude<AccessCard['estado'], 'pendiente'>, string> = {
     .tarjeta-datos small { color: #4c4c63; font-size: 12px; }
     .tarjeta-pasos { margin: 0; padding-left: 18px; font-size: 12px; display: grid; gap: 2px; }
     .tarjeta-acceso footer { font-size: 11px; color: #6c6c85; }
-    @media (max-width: 560px) { .tarjetas-elegir { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .tarjetas-elegir { grid-template-columns: minmax(0, 1fr); } }
     @media print {
+      app-access-cards.ui-pagina { padding: 0; background: transparent; }
       body * { visibility: hidden; }
       .hoja-tarjetas, .hoja-tarjetas * { visibility: visible; }
       .hoja-tarjetas { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
@@ -129,10 +140,17 @@ export class AccessCardsComponent {
   readonly faQrcode = faQrcode;
   readonly faTriangleExclamation = faTriangleExclamation;
   readonly formatDateWithYear = formatDateWithYear;
-  readonly label = paraleloLabel;
+  readonly levels = NIVELES;
+  readonly classGroupLabel = classGroupLabel;
 
   readonly paralelos = rxResource({ stream: () => this.personas.classGroups() });
-  readonly paraleloId = signal('');
+  readonly selectedLevel = signal('todos');
+  readonly filteredGroups = computed(() => {
+    const level = this.selectedLevel();
+    const groups = this.paralelos.hasValue() ? this.paralelos.value() : [];
+    return groups.filter((group) => level === 'todos' || group.nivel === level).sort(compararParalelos);
+  });
+  readonly paraleloId = linkedSignal<string, string>({ source: this.selectedLevel, computation: () => '' });
   readonly generando = signal(false);
   readonly hoja = signal<AccessCardSheet | null>(null);
 

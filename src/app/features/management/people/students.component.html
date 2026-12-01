@@ -62,6 +62,12 @@
       aria-label="Buscar estudiante"
     />
   </label>
+  <app-select [(value)]="selectedLevel" class="compacto" ariaLabel="Nivel">
+    <app-option value="todos" label="Todos los niveles" />
+    @for (level of levels; track level.id) {
+      <app-option [value]="level.id" [label]="level.label" />
+    }
+  </app-select>
   <app-select
     [value]="curso()"
     class="compacto"
@@ -69,12 +75,11 @@
     (valueChange)="curso.set($event)"
   >
     <app-option [value]="'todos'" [label]="'Todos los cursos'" />
-    <app-option
-      [value]="SIN_CURSO"
-      [label]="'Sin inscribir (' + conteo().sinCurso + ')'"
-    />
-    @for (p of cursos(); track p.id) {
-      <app-option [value]="'' + p.id" [label]="paraleloLabel(p)" />
+    @if (selectedLevel() === 'todos') {
+      <app-option [value]="SIN_CURSO" [label]="'Sin inscribir (' + conteo().sinCurso + ')'" />
+    }
+    @for (p of filteredCourses(); track p.id) {
+      <app-option [value]="p.id" [label]="classGroupLabel(p)" />
     }
   </app-select>
   <span class="contador-filas"

@@ -221,10 +221,11 @@ describe('People import review', () => {
     const original = structuredClone(component.workbook());
     component.editRow(component.preview()!.rows[0]);
     fixture.detectChanges();
-    const course: HTMLSelectElement = fixture.nativeElement.querySelector('app-drawer select');
-    course.value = '1° Primaria A · Mañana';
-    course.dispatchEvent(new Event('input', { bubbles: true }));
-    course.dispatchEvent(new Event('change', { bubbles: true }));
+    const course: HTMLButtonElement = fixture.nativeElement.querySelector('#import-edit-curso');
+    course.click();
+    fixture.detectChanges();
+    const options = Array.from(course.closest('app-select')!.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+    options.find((option) => option.textContent?.trim() === '1° Primaria A · Mañana')!.click();
     fixture.detectChanges();
     await component.reviewEdits();
     expect(component.workbook()!.students[0]['curso']).toBe('1° Primaria A · Mañana');

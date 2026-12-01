@@ -1,5 +1,5 @@
 import { AvatarComponent } from '../../shared/ui/avatar.component';
-import { Component, ElementRef, Injector, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
+import { Component, Injector, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Observable, from, of } from 'rxjs';
@@ -22,6 +22,7 @@ import {
 import { SessionService } from '../../core/auth/session.service';
 import { SPACE_ROLE_LABEL, SPACE_TYPE_LABEL } from '../../core/models/space.model';
 import { subjectIcon } from '../../shared/ui/academic-icons';
+import { SelectComponent } from '../../shared/ui/select.component';
 import { AccountProfileService } from '../../services/account-profile.service';
 import type { UserProfile } from '../../core/models/profile.model';
 import { NavItem, NavModule, navegacion } from './sidebar.navigation';
@@ -33,18 +34,13 @@ const esMovil = () => typeof window !== 'undefined' && window.innerWidth <= 768;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css', './sidebar-space.css', './sidebar-mobile.css'],
-  imports: [RouterLink, RouterLinkActive, FaIconComponent, AvatarComponent],
-  host: {
-    '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'cerrarMenus()',
-  },
+  imports: [RouterLink, RouterLinkActive, FaIconComponent, AvatarComponent, SelectComponent],
 })
 export class SidebarComponent {
   private router = inject(Router);
   protected readonly session = inject(SessionService);
   private perfilService = inject(AccountProfileService);
   private injector = inject(Injector);
-  private elementRef = inject(ElementRef<HTMLElement>);
 
   // Íconos usados directamente en la plantilla
   readonly faAnglesLeft = faAnglesLeft;
@@ -131,8 +127,6 @@ export class SidebarComponent {
   );
 
   readonly collapsed = signal(this.readCollapsed());
-  readonly userMenuOpen = signal(false);
-  readonly espacioMenuOpen = signal(false);
 
   constructor() {
     // En celular el panel flota sobre el contenido: se cierra después de cada navegación
@@ -158,26 +152,8 @@ export class SidebarComponent {
     this.setCollapsed(!this.collapsed());
   }
 
-  cerrarMenus(): void {
-    this.userMenuOpen.set(false);
-    this.espacioMenuOpen.set(false);
-  }
-
   logout(): void {
-    this.cerrarMenus();
     this.session.signOut();
-  }
-
-  // Cierra los menús desplegables al hacer clic fuera de ellos
-  onDocumentClick(event: MouseEvent): void {
-    const target = event.target as Node;
-    const host = this.elementRef.nativeElement;
-    if (this.userMenuOpen() && !host.querySelector('.user-menu-wrapper')?.contains(target)) {
-      this.userMenuOpen.set(false);
-    }
-    if (this.espacioMenuOpen() && !host.querySelector('.espacio-wrapper')?.contains(target)) {
-      this.espacioMenuOpen.set(false);
-    }
   }
 
   private cargarMisCursos(): Observable<NavItem[]> {

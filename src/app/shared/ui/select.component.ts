@@ -1,4 +1,5 @@
-import { Component, Directive, ElementRef, computed, contentChildren, inject, input, model, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, Directive, ElementRef, TemplateRef, afterRenderEffect, computed, contentChildren, inject, input, model, output, signal, viewChild } from '@angular/core';
 import type { FormValueControl } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCheck, faChevronDown, faPlus } from '@fortawesome/free-solid-svg-icons';
@@ -27,11 +28,13 @@ export class SelectOptionDirective {
 // allowCustom lets the person type a value that is not listed.
 @Component({
   selector: 'app-select',
-  imports: [FaIconComponent],
+  imports: [FaIconComponent, NgTemplateOutlet],
   host: {
     class: 'app-select',
     '(document:click)': 'closeIfOutside($event)',
-    '(keydown.escape)': 'close()',
+    '(keydown.escape)': 'dismiss($event)',
+    '(keydown.arrowDown)': 'moveActionFocus($event, 1)',
+    '(keydown.arrowUp)': 'moveActionFocus($event, -1)',
   },
   styles: `
     :host { position: relative; display: block; width: 100%; min-width: 0; }
@@ -47,6 +50,20 @@ export class SelectOptionDirective {
       padding: 6px; box-sizing: border-box; border: 1px solid var(--line, #ececf0); border-radius: 10px;
       background: var(--text-light, #fff); box-shadow: 0 10px 24px rgba(10, 10, 35, 0.12);
     }
+    .action-menu { width: var(--action-menu-width, max-content); min-width: max(100%, var(--action-menu-min-width, 170px)); }
+    .action-menu.end { right: 0; left: auto; }
+    .action-menu.side { left: calc(100% + 14px); top: auto; bottom: 0; }
+    .menu:popover-open {
+      position: fixed; inset: auto; margin: 0; min-width: var(--menu-trigger-width);
+      width: var(--menu-trigger-width); max-width: min(420px, calc(100vw - 16px));
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .action-menu:popover-open {
+      width: var(--action-menu-width, max-content); overflow-y: auto;
+      min-width: min(max(var(--menu-trigger-width), var(--action-menu-min-width, 170px)), calc(100vw - 16px));
+    }
+    .menu:popover-open > :not(.resultados) { flex-shrink: 0; }
+    .menu:popover-open > .resultados { min-height: 0; }
     .buscar { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
     .resultados { max-height: 240px; overflow-y: auto; }
     .grupo { padding: 8px 10px 4px; font-size: 11px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, #6b6b80); }
@@ -64,6 +81,15 @@ export class SelectOptionDirective {
     .agregar { border-top: 1px solid var(--line, #ececf0); border-radius: 0; font-weight: 600; justify-content: flex-start; }
   `,
   template: `
+    @if (actionTrigger(); as trigger) {
+      <ng-container [ngTemplateOutlet]="trigger" />
+      @if (open()) {
+        <div #menuPanel popover="manual" class="menu action-menu" [class.end]="placement() === 'end'" [class.side]="placement() === 'side'"
+          role="menu" [attr.aria-label]="ariaLabel()" (click)="closeOnAction($event)">
+          <ng-container [ngTemplateOutlet]="actionItems()" />
+        </div>
+      }
+    } @else {
     <div [class.abierto]="open()">
       <button
         type="button"
@@ -75,6 +101,8 @@ export class SelectOptionDirective {
         aria-haspopup="listbox"
         [attr.aria-expanded]="open()"
         (click)="toggle()"
+        (keydown.enter)="selectFromTrigger($event)"
+        (keydown.space)="selectFromTrigger($event)"
         (keydown.arrowDown)="$event.preventDefault(); openAndMove(1)"
         (keydown.arrowUp)="$event.preventDefault(); openAndMove(-1)">
         <span [class.placeholder]="!selectedLabel()">{{ selectedLabel() || placeholder() }}</span>
@@ -82,14 +110,14 @@ export class SelectOptionDirective {
       </button>
 
       @if (open()) {
-        <div class="menu">
+        <div #menuPanel popover="manual" class="menu">
           @if (isSearchable()) {
             <input
               class="ui-input buscar"
-              [attr.aria-label]="'Buscar ' + (ariaLabel() ?? '')"
+              [attr.aria-label]="ariaLabel() ? 'Buscar ' + ariaLabel() : searchPlaceholder()"
               [placeholder]="searchPlaceholder()"
               [value]="query()"
-              (input)="query.set($any($event.target).value); activeIndex.set(0)"
+              (input)="updateQuery($any($event.target).value)"
               (keydown.arrowDown)="$event.preventDefault(); move(1)"
               (keydown.arrowUp)="$event.preventDefault(); move(-1)"
               (keydown.enter)="$event.preventDefault(); chooseActive()" />
@@ -115,9 +143,13 @@ export class SelectOptionDirective {
           @if (allowCustom() && customCandidate()) {
             <button type="button" class="agregar" (click)="choose(customCandidate())"><fa-icon [icon]="faPlus" /> Usar «{{ customCandidate() }}»</button>
           }
+          @if (createLabel(); as label) {
+            <button type="button" class="agregar" (click)="requestCreation()"><fa-icon [icon]="faPlus" /> {{ label }}</button>
+          }
         </div>
       }
     </div>
+    }
   `,
 })
 export class SelectComponent implements FormValueControl<string> {
@@ -139,13 +171,22 @@ export class SelectComponent implements FormValueControl<string> {
   readonly emptyText = input('No hay opciones.');
   readonly allowCustom = input(false); // lets the person type a value that is not in the list
   readonly forceError = input(false); // red border even if no form marks it (manual validation)
+  readonly searchExternally = input(false);
+  readonly searchChange = output<string>();
+  readonly showRawValue = input(false);
+  readonly createLabel = input<string | null>(null);
+  readonly createRequested = output<string>();
+  readonly actionTrigger = input<TemplateRef<unknown> | null>(null);
+  readonly actionItems = input<TemplateRef<unknown> | null>(null);
+  readonly placement = input<'start' | 'end' | 'side'>('start');
 
   private readonly children = contentChildren(SelectOptionDirective);
+  private readonly menuPanel = viewChild<ElementRef<HTMLElement>>('menuPanel');
 
   protected readonly faChevronDown = faChevronDown;
   protected readonly faCheck = faCheck;
   protected readonly faPlus = faPlus;
-  protected readonly open = signal(false);
+  readonly open = signal(false);
   protected readonly query = signal('');
   protected readonly activeIndex = signal(0);
 
@@ -162,11 +203,13 @@ export class SelectComponent implements FormValueControl<string> {
   protected readonly isSearchable = computed(() => this.searchable() ?? (this.allowCustom() || this.items().length > 7));
   protected readonly filtered = computed(() => {
     const term = normalize(this.query());
-    return term ? this.items().filter((item) => normalize(`${item.label} ${item.hint ?? ''} ${item.group ?? ''}`).includes(term)) : this.items();
+    return term && !this.searchExternally()
+      ? this.items().filter((item) => normalize(`${item.label} ${item.hint ?? ''} ${item.group ?? ''}`).includes(term))
+      : this.items();
   });
   protected readonly selectedLabel = computed(() => {
     const item = this.items().find((option) => option.value === this.value());
-    return item ? item.label : this.allowCustom() ? this.value() : '';
+    return item ? item.label : this.allowCustom() || this.showRawValue() ? this.value() : '';
   });
   protected readonly customCandidate = computed(() => {
     const text = this.query().trim();
@@ -174,7 +217,54 @@ export class SelectComponent implements FormValueControl<string> {
   });
   protected readonly showError = computed(() => this.forceError() || (this.invalid() && this.touched()));
 
-  protected toggle(): void {
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      const menu = this.menuPanel()?.nativeElement;
+      const trigger = this.host.nativeElement.querySelector<HTMLButtonElement>('button[aria-haspopup]');
+      const window = menu?.ownerDocument.defaultView;
+      if (!menu || !trigger || !window || typeof menu.showPopover !== 'function') return;
+
+      this.filtered();
+      if (!menu.matches(':popover-open')) menu.showPopover();
+      this.positionMenu(menu, trigger);
+      const reposition = (event: Event) => {
+        if (event.target instanceof Node && menu.contains(event.target)) return;
+        this.positionMenu(menu, trigger);
+      };
+      window.addEventListener('scroll', reposition, { capture: true, passive: true });
+      window.addEventListener('resize', reposition);
+      onCleanup(() => {
+        window.removeEventListener('scroll', reposition, true);
+        window.removeEventListener('resize', reposition);
+      });
+    });
+  }
+
+  private positionMenu(menu: HTMLElement, trigger: HTMLElement): void {
+    const { clientWidth, clientHeight } = menu.ownerDocument.documentElement;
+    const anchor = trigger.getBoundingClientRect();
+    const margin = 8;
+    const gap = 4;
+    const placement = this.placement();
+    menu.style.setProperty('--menu-trigger-width', Math.min(anchor.width, clientWidth - 2 * margin) + 'px');
+    menu.style.maxHeight = '';
+
+    const { offsetWidth, offsetHeight } = menu;
+    const left = placement === 'side' ? anchor.right + 14 : placement === 'end' ? anchor.right - offsetWidth : anchor.left;
+    const below = Math.max(0, clientHeight - anchor.bottom - gap - margin);
+    const above = Math.max(0, anchor.top - gap - margin);
+    const opensAbove = offsetHeight > below && above > below;
+    const height = placement === 'side' ? clientHeight - 2 * margin : opensAbove ? above : below;
+    const top = placement === 'side' ? anchor.bottom - offsetHeight : opensAbove
+      ? anchor.top - gap - Math.min(height, offsetHeight)
+      : anchor.bottom + gap;
+
+    menu.style.left = Math.max(margin, Math.min(left, clientWidth - offsetWidth - margin)) + 'px';
+    menu.style.top = Math.max(margin, top) + 'px';
+    menu.style.maxHeight = height + 'px';
+  }
+
+  toggle(): void {
     if (this.open()) this.close();
     else this.openMenu();
   }
@@ -182,6 +272,24 @@ export class SelectComponent implements FormValueControl<string> {
   protected openAndMove(step: number): void {
     if (!this.open()) this.openMenu();
     else this.move(step);
+  }
+
+  protected selectFromTrigger(event: Event): void {
+    if (!this.open() || this.isSearchable()) return;
+    event.preventDefault();
+    this.chooseActive();
+  }
+
+  protected updateQuery(value: string): void {
+    this.query.set(value);
+    this.activeIndex.set(0);
+    this.searchChange.emit(value);
+  }
+
+  protected requestCreation(): void {
+    const query = this.query();
+    this.close();
+    this.createRequested.emit(query);
   }
 
   protected move(step: number): void {
@@ -202,6 +310,7 @@ export class SelectComponent implements FormValueControl<string> {
   protected choose(value: string): void {
     this.value.set(value);
     this.close();
+    this.focusTrigger();
   }
 
   close(): void {
@@ -214,12 +323,52 @@ export class SelectComponent implements FormValueControl<string> {
     if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.close();
   }
 
+  protected dismiss(event: Event): void {
+    if (!this.open()) return;
+    event.stopPropagation();
+    this.close();
+    this.focusTrigger();
+  }
+
+  protected closeOnAction(event: MouseEvent): void {
+    if (event.target instanceof Element && event.target.closest('[role="menuitem"]')) {
+      this.close();
+      this.focusTrigger();
+    }
+  }
+
+  protected moveActionFocus(event: Event, direction: 1 | -1): void {
+    if (!this.actionTrigger()) return;
+    event.preventDefault();
+    if (!this.open()) {
+      this.openMenu();
+      setTimeout(() => this.focusAction(direction));
+    } else {
+      this.focusAction(direction);
+    }
+  }
+
+  private focusAction(direction: 1 | -1): void {
+    const items = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'));
+    if (!items.length) return;
+    const index = items.findIndex((item) => item === item.ownerDocument.activeElement);
+    const next = index < 0 ? (direction === 1 ? 0 : items.length - 1) : (index + direction + items.length) % items.length;
+    items[next].focus();
+  }
+
+  private focusTrigger(): void {
+    this.host.nativeElement.querySelector<HTMLButtonElement>('button[aria-haspopup]')?.focus();
+  }
+
   private openMenu(): void {
     this.query.set('');
     const selected = this.items().findIndex((option) => option.value === this.value());
     this.activeIndex.set(Math.max(selected, 0));
     this.open.set(true);
-    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('.buscar')?.focus());
+    if (!this.actionTrigger()) {
+      this.searchChange.emit('');
+      if (this.isSearchable()) setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('.buscar')?.focus());
+    }
   }
 }
 

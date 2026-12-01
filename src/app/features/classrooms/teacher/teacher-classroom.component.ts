@@ -25,14 +25,15 @@ import { CourseFormComponent } from './course-form.component';
 import { CourseInvitationComponent } from './course-invitation.component';
 import { AcademyService, Solicitud } from '../../../services/academy.service';
 import { DrawerComponent } from '../../../shared/ui/drawer.component';
+import { SelectComponent } from '../../../shared/ui/select.component';
 
 export type PestanaAula = 'inicio' | 'contenido' | 'quiz' | 'tareas' | 'estudiantes' | 'notas';
 
 // Aula virtual del docente: inicio, contenido, quiz, tareas, estudiantes y notas de una clase o curso
 @Component({
   selector: 'app-teacher-classroom',
-  host: { class: 'ui-pagina', '(document:click)': 'menuNuevo.set(false)' },
-  imports: [FaIconComponent, RouterLink, EmptyStateComponent, ClassroomCoverComponent, TeacherContentComponent, TeacherQuizComponent, CourseFormComponent, CourseInvitationComponent, DrawerComponent, AvatarComponent],
+  host: { class: 'ui-pagina' },
+  imports: [FaIconComponent, RouterLink, EmptyStateComponent, ClassroomCoverComponent, TeacherContentComponent, TeacherQuizComponent, CourseFormComponent, CourseInvitationComponent, DrawerComponent, AvatarComponent, SelectComponent],
   templateUrl: './teacher-classroom.component.html',
   styleUrls: ['./teacher-classroom.component.css'],
 })
@@ -114,16 +115,9 @@ export class TeacherClassroomComponent {
   }
 
   // ---------- "+ Nuevo" ----------
-  readonly menuNuevo = signal(false);
   private readonly contenido = viewChild(TeacherContentComponent);
 
-  alternarMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuNuevo.update((v) => !v);
-  }
-
   nuevo(tipo: 'unidad' | 'tema' | 'tarea' | 'quiz'): void {
-    this.menuNuevo.set(false);
     const a = this.aula.value();
     if (tipo === 'quiz') {
       this.router.navigate(this.ruta('clases', this.id(), 'quiz', 'nuevo'));

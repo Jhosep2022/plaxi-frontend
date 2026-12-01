@@ -9,20 +9,19 @@
       ><fa-icon [icon]="faCheck" /> {{ resumen().asignadas }} de
       {{ resumen().total }} materias asignadas</span
     >
-    <label class="ui-campo"
-      ><span class="ui-etiqueta">Gestión</span
-      ><select
-        class="ui-input"
+    <div class="ui-campo">
+      <label for="allocation-year">Gestión</label>
+      <app-select inputId="allocation-year" ariaLabel="Gestión"
         [disabled]="guardandoMateria() !== 0"
-        [value]="yearId() ?? ''"
-        (change)="selectYear($any($event.target).value)"
+        [value]="'' + (yearId() ?? '')"
+        (valueChange)="selectYear($event)"
       >
         @for (year of years.value(); track year.id) {
-          <option [value]="year.id">{{ year.anio }} · {{ year.estado }}</option>
+          <app-option [value]="year.id" [label]="year.anio + ' · ' + year.estado" />
         }
-      </select></label
-    ></app-page-header
-  >
+      </app-select>
+    </div>
+  </app-page-header>
 
   @if (!gestion.isLoading() && !gestion.value()) {
     <div class="ui-card">

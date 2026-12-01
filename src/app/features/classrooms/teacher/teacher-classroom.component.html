@@ -36,17 +36,19 @@
           <button type="button" class="ui-btn ui-btn--secundario" (click)="editandoCurso.set(true)"><fa-icon [icon]="faPen" /> Editar curso</button>
           <button type="button" class="ui-btn ui-btn--secundario" (click)="invitando.set(true)"><fa-icon [icon]="faUserPlus" /> Invitar</button>
         }
-        <div class="menu-nuevo">
-          <button type="button" class="ui-btn" (click)="alternarMenu($event)" aria-haspopup="menu" [attr.aria-expanded]="menuNuevo()"><fa-icon [icon]="faPlus" /> Nuevo <fa-icon [icon]="faChevronDown" /></button>
-          @if (menuNuevo()) {
-            <div class="menu" role="menu">
+        <app-select #newDropdown class="menu-nuevo" placement="end" ariaLabel="Nuevo"
+          [actionTrigger]="newTrigger" [actionItems]="newActions" />
+        <ng-template #newTrigger>
+          <button type="button" class="ui-btn" (click)="newDropdown.toggle()" aria-haspopup="menu" [attr.aria-expanded]="newDropdown.open()"><fa-icon [icon]="faPlus" /> Nuevo <fa-icon [icon]="faChevronDown" /></button>
+        </ng-template>
+        <ng-template #newActions>
+            <div class="menu">
               <button type="button" role="menuitem" (click)="nuevo('unidad')"><fa-icon [icon]="faBookOpen" /> Unidad</button>
               <button type="button" role="menuitem" (click)="nuevo('tema')"><fa-icon [icon]="faBookOpen" /> Tema</button>
               <button type="button" role="menuitem" (click)="nuevo('quiz')"><fa-icon [icon]="faCircleQuestion" /> Quiz</button>
               @if (a.tipo === 'clase') { <button type="button" role="menuitem" (click)="nuevo('tarea')"><fa-icon [icon]="faListCheck" /> Tarea</button> }
             </div>
-          }
-        </div>
+        </ng-template>
       </div>
     </header>
 

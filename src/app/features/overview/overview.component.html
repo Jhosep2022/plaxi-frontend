@@ -1,3 +1,10 @@
+@if (hasChildTabs()) {
+  <app-child-selector [children]="linkedChildren() ?? []" panelId="parent-summary" />
+}
+
+<section [attr.id]="hasChildTabs() ? 'parent-summary' : null" [attr.role]="hasChildTabs() ? 'tabpanel' : null"
+  [attr.aria-labelledby]="hasChildTabs() ? 'parent-summary-tab-' + selectedChild()?.id : null"
+  [attr.aria-busy]="hasChildTabs() ? data() === undefined : null">
 @if (data(); as d) {
   <app-dash-header [saludo]="d.saludo" [subtitulo]="d.subtitulo" [accion]="d.accion" />
 
@@ -11,15 +18,51 @@
       </div>
 
       <app-dash-card [titulo]="d.horario.titulo">
-        <span acciones class="chip">Hoy <fa-icon [icon]="faChevronDown" /></span>
+        <div acciones>
+          @if (d.horario.schoolWeek; as schoolWeek) {
+            <app-select class="day-picker" ariaLabel="Día del horario"
+              [value]="'' + selectedScheduleDay()" (valueChange)="selectedScheduleDay.set(+$event)">
+              @for (day of schoolWeek.days; track day.label; let index = $index) {
+                <app-option [value]="index" [label]="day.label" />
+              }
+            </app-select>
+          } @else {
+            <span class="chip">Hoy</span>
+          }
+        </div>
         <button acciones type="button" class="chip-btn" aria-label="Agregar actividad"><fa-icon [icon]="faPlus" /></button>
-        <app-schedule-timeline [eventos]="d.horario.eventos" [desde]="d.horario.desde" [hasta]="d.horario.hasta" />
+        @if (d.horario.schoolWeek; as schoolWeek) {
+          @if (schoolWeek.groups.length) {
+            <app-select class="group-picker" ariaLabel="Paralelo del horario"
+              [value]="'' + selectedGroupId()" (valueChange)="selectedGroupId.set(+$event)">
+              @for (group of schoolWeek.groups; track group.id) {
+                <app-option [value]="group.id" [label]="group.label" />
+              }
+            </app-select>
+            @let day = selectedSchoolDay() ?? d.horario;
+            <app-schedule-timeline
+              [eventos]="groupClasses()"
+              [desde]="day.desde"
+              [hasta]="day.hasta"
+              [showCurrentTime]="selectedScheduleDay() === 0"
+              emptyMessage="Este paralelo no tiene clases programadas para este día."
+            />
+          } @else {
+            <p class="school-schedule-empty">No hay paralelos para mostrar.</p>
+          }
+        } @else {
+          <app-schedule-timeline [eventos]="d.horario.eventos" [desde]="d.horario.desde" [hasta]="d.horario.hasta" />
+        }
       </app-dash-card>
 
       <div class="inferior">
         <app-assistant-card [sugerencia]="d.asistente.sugerencia" />
         <app-dash-card [titulo]="d.lista.titulo" [verTodo]="d.lista.verTodo">
-          <app-item-list [items]="d.lista.items" />
+          @if (d.lista.kind === 'attendance-by-parallel') {
+            <app-attendance-by-parallel [items]="d.lista.items" />
+          } @else {
+            <app-item-list [items]="d.lista.items" />
+          }
         </app-dash-card>
       </div>
     </div>
@@ -45,6 +88,9 @@
   </div>
 } @else if (data() === null) {
   <p class="estado">No pudimos cargar tu resumen. Intenta de nuevo más tarde.</p>
+} @else if (isSchoolParent && linkedChildren()?.length === 0) {
+  <p class="estado">Aún no tienes estudiantes vinculados en este colegio.</p>
 } @else {
-  <p class="estado">Cargando tu resumen…</p>
+  <p class="estado" role="status">Cargando el resumen{{ selectedChild() ? ' de ' + selectedChild()?.nombre : '' }}…</p>
 }
+</section>

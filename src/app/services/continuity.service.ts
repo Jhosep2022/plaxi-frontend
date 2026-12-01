@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SessionService } from '../core/auth/session.service';
+import type { Paralelo } from '../core/models/academics.model';
+import { AcademicsService } from './academics.service';
 
 export type ContinuityResult = 'promovido' | 'repite' | 'egresado' | 'sin_resultado';
 export type ContinuityDecision = 'promovido' | 'repite' | 'egresado' | 'no_continua';
@@ -23,8 +25,12 @@ export interface ContinuityPreview {
   origen: { id: number; anio: number; periodosCerrados: boolean };
   destino: { id: number; anio: number };
   notaAprobacion: number;
-  paralelosDestino: { id: number; nombre: string; nivel: string; grado: number; capacidad: number; inscritos: number }[];
   estudiantes: ContinuityStudent[];
+}
+
+export interface ContinuityReview extends ContinuityPreview {
+  originClassGroups: Paralelo[];
+  destinationClassGroups: Paralelo[];
 }
 
 export interface ContinuityConfirmation {
@@ -45,6 +51,7 @@ export interface SchoolYear {
 export class ContinuityService {
   private readonly http = inject(HttpClient);
   private readonly session = inject(SessionService);
+  private readonly academics = inject(AcademicsService);
 
   private get base(): string {
     return `${environment.API_URL}/espacios/${encodeURIComponent(this.session.activeSpace()!.slug)}`;
@@ -54,8 +61,22 @@ export class ContinuityService {
     return this.http.get<SchoolYear[]>(`${this.base}/gestiones`);
   }
 
-  preview(destinoId: number): Observable<ContinuityPreview> {
-    return this.http.get<ContinuityPreview>(`${this.base}/continuidad/${destinoId}`);
+  preview(destinationYearId: number): Observable<ContinuityReview> {
+    const spaceId = this.session.activeSpace()!.id;
+    return this.http.get<ContinuityPreview>(`${this.base}/continuidad/${destinationYearId}`).pipe(
+      switchMap((preview) => forkJoin({
+        preview: of(preview),
+        originClassGroups: this.academics.getClassGroups(spaceId, preview.origen.id),
+        destinationClassGroups: this.academics.getClassGroups(spaceId, preview.destino.id),
+      })),
+      map(({ preview, ...classGroups }) => {
+        const originIds = new Set(classGroups.originClassGroups.map((group) => group.id));
+        if (preview.estudiantes.some((student) => !originIds.has(student.paraleloOrigenId))) {
+          throw new Error('No se pudieron identificar todos los paralelos de origen. Vuelve a cargar la revisión.');
+        }
+        return { ...preview, ...classGroups };
+      }),
+    );
   }
 
   confirm(destinoId: number, decisiones: { estudianteId: number; decision: ContinuityDecision; paraleloDestinoId?: number | null }[]): Observable<ContinuityConfirmation> {

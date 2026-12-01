@@ -1,6 +1,7 @@
 /* Selector de espacio */
 .espacio-wrapper {
-  position: relative;
+  --action-menu-width: var(--menu-trigger-width, 100%);
+  --action-menu-min-width: 0px;
   margin-bottom: 18px;
 }
 
@@ -57,19 +58,6 @@
 .espacio-chevron {
   font-size: 11px;
   color: var(--muted);
-}
-
-.espacio-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  padding: 6px;
-  background: var(--text-light);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(10, 10, 35, 0.15);
-  z-index: 1000;
 }
 
 .espacio-menu a {

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { form, FormField } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { Tooltip } from 'primeng/tooltip';
+import { SELECT } from '../../../../shared/ui/select.component';
 import { SessionService } from '../../../../core/auth/session.service';
 import { readApiError } from '../../../../core/api/api-error';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
@@ -33,7 +34,7 @@ type Step = 'template' | 'upload' | 'review' | 'save' | 'done';
 @Component({
   selector: 'app-people-import',
   host: { class: 'ui-pagina' },
-  imports: [PageHeaderComponent, RouterLink, DrawerComponent, FormField, Tooltip],
+  imports: [PageHeaderComponent, RouterLink, DrawerComponent, FormField, Tooltip, ...SELECT],
   templateUrl: './people-import.component.html',
   styleUrl: './people-import.component.css',
 })

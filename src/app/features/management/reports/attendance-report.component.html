@@ -34,13 +34,18 @@
     <section class="ui-card seccion">
       <h2>Asistencia por curso</h2>
       <span class="ui-ayuda">Solo los cursos que tuvieron clases con asistencia tomada en el rango.</span>
-      <app-bar-chart [items]="porCurso()" />
+      @if (porCurso().length) {
+        <app-list-search label="Buscar curso o nivel" [(value)]="courses.query" [count]="courses.filtered().length" [total]="porCurso().length" units="cursos" />
+      }
+      <app-bar-chart [items]="courses.visible()" [vacio]="porCurso().length ? 'Ningún curso coincide con la búsqueda.' : 'Sin asistencia registrada por curso.'" />
+      <app-pagination label="Páginas de asistencia por curso" [pageCount]="courses.pageCount()" [(page)]="courses.page" />
     </section>
     <section class="ui-card seccion">
       <h2>Asistencia por día</h2>
       <span class="ui-ayuda">Porcentaje de asistencia de cada día de clases.</span>
-      <app-column-chart [items]="porDia()" [max]="100" />
+      <app-column-chart [items]="days.visible()" [max]="100" />
       <div class="leyenda"><span>{{ META }}% o más</span><span class="baja">Menos de {{ META }}%</span></div>
+      <app-pagination label="Páginas de asistencia por día" [pageCount]="days.pageCount()" [(page)]="days.page" />
     </section>
   </div>
 
@@ -48,19 +53,26 @@
     <section class="ui-card seccion">
       <h2>Por materia</h2>
       <span class="ui-ayuda">De menor a mayor asistencia.</span>
-      <app-bar-chart [items]="porMateria()" />
+      @if (porMateria().length) {
+        <app-list-search label="Buscar materia" [(value)]="subjects.query" [count]="subjects.filtered().length" [total]="porMateria().length" units="materias" />
+      }
+      <app-bar-chart [items]="subjects.visible()" [vacio]="porMateria().length ? 'Ninguna materia coincide con la búsqueda.' : 'Sin asistencia registrada por materia.'" />
+      <app-pagination label="Páginas de asistencia por materia" [pageCount]="subjects.pageCount()" [(page)]="subjects.page" />
     </section>
     <section class="ui-card seccion">
       <h2>
         Estudiantes con más faltas
-        <button type="button" class="ui-btn ui-btn--secundario exportar" (click)="exportar()" [disabled]="!estudiantes().length"><fa-icon [icon]="faFileCsv" /> Exportar CSV</button>
+        <button type="button" class="ui-btn ui-btn--secundario exportar" (click)="exportar()" [disabled]="!studentsWithAbsences.filtered().length"><fa-icon [icon]="faFileCsv" /> Exportar CSV</button>
       </h2>
       <span class="ui-ayuda">{{ estudiantes().length }} estudiantes con al menos una falta o atraso.</span>
+      @if (estudiantes().length) {
+        <app-list-search label="Buscar estudiante, curso o nivel" [(value)]="studentsWithAbsences.query" [count]="studentsWithAbsences.filtered().length" [total]="estudiantes().length" units="estudiantes" />
+      }
       <div class="ui-tabla-contenedor">
         <table class="ui-tabla" id="tabla-faltas">
           <thead><tr><th>Estudiante</th><th>Curso</th><th class="num">Faltas</th><th class="num">Atrasos</th><th class="num">Asistencia</th></tr></thead>
           <tbody>
-            @for (e of estudiantesVisibles(); track e.nombre + e.curso) {
+            @for (e of studentsWithAbsences.visible(); track e.id) {
               <tr>
                 <td><strong>{{ e.nombre }}</strong></td>
                 <td>{{ e.curso }}</td>
@@ -69,14 +81,12 @@
                 <td class="num" [class.reprobada]="e.conteo.porcentaje < META">{{ e.conteo.porcentaje }}%</td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="vacio">Nadie faltó ni llegó tarde en este rango. 🎉</td></tr>
+              <tr><td colspan="5" class="vacio">{{ estudiantes().length ? 'Ningún estudiante coincide con la búsqueda.' : 'Nadie faltó ni llegó tarde en este rango.' }}</td></tr>
             }
           </tbody>
         </table>
       </div>
-      @if (estudiantes().length > 15) {
-        <button type="button" class="ui-btn ui-btn--secundario ver-mas no-imprimir" (click)="verTodos.set(!verTodos())">{{ verTodos() ? 'Ver menos' : 'Ver los ' + estudiantes().length }}</button>
-      }
+      <app-pagination label="Páginas de estudiantes con más faltas" [pageCount]="studentsWithAbsences.pageCount()" [(page)]="studentsWithAbsences.page" />
     </section>
   </div>
 }
