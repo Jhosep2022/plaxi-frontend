@@ -60,6 +60,21 @@ describe('Marcar entrada y salida', () => {
     expect(component.video()!.nativeElement.hidden).toBeTrue();
   });
 
+  it('fits a narrow phone: nothing goes past the card and the code field stays usable', async () => {
+    const { fixture } = montar(() => new Subject());
+    fixture.nativeElement.style.display = 'block';
+    fixture.nativeElement.style.width = '260px';
+    await listoParaMarcar(fixture);
+    const raiz: HTMLElement = fixture.nativeElement;
+    const ancho = raiz.getBoundingClientRect().right;
+    for (const selector of ['.marca', '.codigo input', '.codigo button']) {
+      for (const el of Array.from(raiz.querySelectorAll<HTMLElement>(selector))) {
+        expect(el.getBoundingClientRect().right).toBeLessThanOrEqual(ancho + 1);
+      }
+    }
+    expect(raiz.querySelector<HTMLElement>('.codigo input')!.getBoundingClientRect().width).toBeGreaterThan(120);
+  });
+
   it('sends a mark only once while the first one is on its way', async () => {
     const enCamino = new Subject<Marcacion>();
     const { fixture, component, service } = montar(() => enCamino);

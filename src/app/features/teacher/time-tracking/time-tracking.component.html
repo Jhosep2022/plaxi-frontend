@@ -180,10 +180,16 @@
                 <button type="button" class="ui-btn" (click)="abrirCamara()">
                   <fa-icon [icon]="faCamera" /> Escanear QR
                 </button>
+              } @else {
+                <!-- Este navegador no lee QR (iPhone, computadoras): la cámara normal del celular sí abre el enlace -->
+                <p class="ui-ayuda pista">
+                  <fa-icon [icon]="faCamera" /> Escanea el QR con la
+                  <strong>cámara de tu celular</strong>: se abre Aulix con el
+                  código puesto y marca solo.
+                </p>
               }
               <p class="ui-ayuda">
-                {{ puedeEscanear ? "O escribe" : "Escribe" }} el número de 6
-                dígitos que aparece en la pantalla:
+                O escribe el número de 6 dígitos que aparece en la pantalla:
               </p>
               <form class="codigo" (submit)="$event.preventDefault(); enviar()">
                 <input

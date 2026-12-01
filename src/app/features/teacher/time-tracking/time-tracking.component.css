@@ -10,9 +10,10 @@ h2 {
   font-size: 18px;
 }
 
+/* Dos columnas si caben; en un celular angosto, una debajo de la otra (nada se sale de la tarjeta) */
 .marcas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 12px;
   margin: 16px 0;
 }
@@ -21,6 +22,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   padding: 14px;
   border: 1px dashed var(--line);
   border-radius: 12px;
@@ -36,6 +38,7 @@ h2 {
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
+  min-width: 0;
 }
 
 .marca small {
@@ -100,6 +103,7 @@ h2 {
 
 .paso-cuerpo {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -143,15 +147,30 @@ h2 {
   background: var(--dark-blue);
 }
 
+/* El campo y el botón en una fila si caben; si no, el botón baja y ocupa todo el ancho */
 .codigo {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   width: 100%;
 }
 
 .codigo .ui-input {
-  max-width: 170px;
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 220px;
   font-size: 20px;
   letter-spacing: 0.15em;
   text-align: center;
+}
+
+.codigo .ui-btn {
+  flex: 1 1 auto;
+}
+
+.pista {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--lime-soft);
+  color: var(--lime-strong);
 }
