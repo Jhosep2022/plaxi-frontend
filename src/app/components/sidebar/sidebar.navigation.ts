@@ -292,3 +292,17 @@ function padre(): NavModule[] {
     { id: 'comunicados', label: 'Comunicados', icon: faBullhorn, sections: [{ items: [item('Comunicados', faBullhorn, 'padre/comunicados')] }] },
   ];
 }
+
+// Módulo cuyo link coincide mejor con la ruta (relativa al espacio). Lo usan el sidebar y la barra de celular.
+export function moduloParaRuta(modulos: NavModule[], ruta: string): string {
+  let mejor = { id: modulos[0]?.id ?? 'inicio', largo: -1 };
+  for (const modulo of modulos) {
+    for (const section of modulo.sections) {
+      for (const item of section.items) {
+        const coincide = ruta === item.route || ruta.startsWith(`${item.route}/`);
+        if (coincide && item.route.length > mejor.largo) mejor = { id: modulo.id, largo: item.route.length };
+      }
+    }
+  }
+  return mejor.id;
+}

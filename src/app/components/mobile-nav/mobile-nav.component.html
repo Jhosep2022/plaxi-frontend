@@ -1,0 +1,81 @@
+<header class="arriba">
+  <a routerLink="/" class="logo" aria-label="Aulix, inicio">
+    <img src="assets/aulix-icon-light.svg" alt="" />
+  </a>
+  <div class="titulo">
+    <strong>{{ titulo() }}</strong>
+    @if (espacio(); as e) {
+      <small>{{ e.nombre }}</small>
+    }
+  </div>
+  <button type="button" class="yo" (click)="abrirMas()" aria-label="Mi cuenta y más opciones">
+    @if (perfil(); as p) {
+      <app-avatar [avatar]="p.avatar" [imageUrl]="p.imagenUrl" [firstName]="p.nombre" [lastName]="p.primerApellido" [size]="34" label="" />
+    }
+  </button>
+</header>
+
+<nav class="abajo" aria-label="Navegación principal">
+  @for (m of enBarra(); track m.id) {
+    <button
+      type="button"
+      class="tab"
+      [class.activo]="activo() === m.id"
+      [attr.aria-current]="activo() === m.id ? 'page' : null"
+      (click)="tocar(m)"
+    >
+      <fa-icon [icon]="m.icon" />
+      <span>{{ m.label }}</span>
+    </button>
+  }
+  <button type="button" class="tab" [class.activo]="masActivo()" (click)="abrirMas()">
+    <fa-icon [icon]="faEllipsis" />
+    <span>Más</span>
+  </button>
+</nav>
+
+@if (hoja(); as h) {
+  <div class="fondo" (click)="cerrar()"></div>
+  <section class="hoja" role="dialog" aria-modal="true" [attr.aria-label]="h.tipo === 'mas' ? 'Más opciones' : h.modulo.label">
+    <div class="hoja-cabecera">
+      <strong>{{ h.tipo === "mas" ? "Más" : h.modulo.label }}</strong>
+      <button type="button" class="cerrar" (click)="cerrar()" aria-label="Cerrar">
+        <fa-icon [icon]="faXmark" />
+      </button>
+    </div>
+
+    <div class="hoja-cuerpo">
+      @if (h.tipo === "modulo") {
+        @for (s of h.modulo.sections; track $index) {
+          @if (s.title) {
+            <p class="seccion">{{ s.title }}</p>
+          }
+          @for (item of s.items; track item.route) {
+            <a class="opcion" [routerLink]="link(item.route)"><fa-icon [icon]="item.icon" /> {{ item.label }}</a>
+          } @empty {
+            @if (s.emptyText) {
+              <p class="vacio">{{ s.emptyText }}</p>
+            }
+          }
+        }
+      } @else {
+        @for (m of enMas(); track m.id) {
+          <p class="seccion">{{ m.label }}</p>
+          @for (item of items(m); track item.route) {
+            <a class="opcion" [routerLink]="link(item.route)"><fa-icon [icon]="item.icon" /> {{ item.label }}</a>
+          }
+        }
+        @if (cuenta(); as c) {
+          <p class="seccion">{{ c.label }}</p>
+          @for (item of items(c); track item.route) {
+            <a class="opcion" [routerLink]="link(item.route)"><fa-icon [icon]="item.icon" /> {{ item.label }}</a>
+          }
+        }
+        @if (variosEspacios()) {
+          <a class="opcion" routerLink="/espacios"><fa-icon [icon]="faSchool" /> Cambiar de colegio o academia</a>
+        }
+        <button type="button" class="opcion salir" (click)="salir()"><fa-icon [icon]="faSignOutAlt" /> Cerrar sesión</button>
+      }
+    </div>
+  </section>
+}
