@@ -160,8 +160,15 @@
               marcación</strong
             >
             @if (dentroDelRadio()) {
+              <!-- Siempre en la página: la cámara se conecta a él antes de mostrarse -->
+              <video
+                #video
+                class="camara"
+                playsinline
+                muted
+                [hidden]="!camaraActiva()"
+              ></video>
               @if (camaraActiva()) {
-                <video #video class="camara" playsinline muted></video>
                 <button
                   type="button"
                   class="ui-btn ui-btn--secundario chico"

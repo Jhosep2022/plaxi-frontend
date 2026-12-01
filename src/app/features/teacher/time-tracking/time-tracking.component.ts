@@ -23,6 +23,7 @@ import {
   faQrcode,
   faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
+import { readApiError } from '../../../core/api/api-error';
 import { SessionService } from '../../../core/auth/session.service';
 import {
   ESTADO_MARCACION_LABEL,
@@ -205,52 +206,69 @@ export class TimeTrackingComponent {
   readonly enviando = signal(false);
   readonly resultado = signal<Marcacion | null>(null);
   private flujo: MediaStream | null = null;
-  private intervalo: ReturnType<typeof setInterval> | null = null;
+  private siguienteLectura: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.detenerCamara());
   }
 
+  // El <video> ya está en la página (oculto): se conecta la cámara y recién entonces se muestra.
+  // Antes se buscaba el <video> en el mismo instante en que se pedía dibujarlo, no se encontraba
+  // y la cámara quedaba encendida sin imagen.
   async abrirCamara(): Promise<void> {
-    if (!this.puedeEscanear) return;
+    if (!this.puedeEscanear || this.camaraActiva()) return;
+    const video = this.video()?.nativeElement;
+    if (!video) return;
     try {
       this.flujo = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      video.srcObject = this.flujo;
+      await video.play();
       this.camaraActiva.set(true);
-      queueMicrotask(async () => {
-        const video = this.video()?.nativeElement;
-        if (!video || !this.flujo) return;
-        video.srcObject = this.flujo;
-        await video.play();
-        const detector = new BarcodeDetector!({ formats: ['qr_code'] });
-        this.intervalo = setInterval(async () => {
-          const [leido] = await detector.detect(video).catch(() => []);
-          const qr = leido ? leerQr(leido.rawValue) : null;
-          if (qr) {
-            this.detenerCamara();
-            this.puntoDelQr.set(qr.puntoId);
-            this.codigo.set(qr.codigo);
-            this.enviar();
-          }
-        }, 350);
-      });
+      this.leerQr(new BarcodeDetector!({ formats: ['qr_code'] }), video);
     } catch {
+      this.detenerCamara();
       this.avisos.error(
         'No pudimos abrir la cámara. Escribe el código que aparece en la pantalla.',
       );
     }
   }
 
+  // Una lectura a la vez: la siguiente empieza cuando termina la anterior. Con un intervalo fijo,
+  // en un celular lento quedaban varias lecturas en curso y el mismo QR se enviaba dos veces.
+  private leerQr(
+    detector: { detect(fuente: CanvasImageSource): Promise<{ rawValue: string }[]> },
+    video: HTMLVideoElement,
+  ): void {
+    this.siguienteLectura = setTimeout(async () => {
+      const [leido] = await detector.detect(video).catch(() => []);
+      if (!this.camaraActiva()) return; // se cerró la cámara mientras leía
+      const qr = leido ? leerQr(leido.rawValue) : null;
+      if (!qr) {
+        this.leerQr(detector, video);
+        return;
+      }
+      this.detenerCamara();
+      this.puntoDelQr.set(qr.puntoId);
+      this.codigo.set(qr.codigo);
+      void this.enviar();
+    }, 300);
+  }
+
   detenerCamara(): void {
-    if (this.intervalo) clearInterval(this.intervalo);
-    this.intervalo = null;
+    if (this.siguienteLectura) clearTimeout(this.siguienteLectura);
+    this.siguienteLectura = null;
     this.flujo?.getTracks().forEach((t) => t.stop());
     this.flujo = null;
+    const video = this.video()?.nativeElement;
+    if (video) video.srcObject = null;
     this.camaraActiva.set(false);
   }
 
   async enviar(): Promise<void> {
+    // Un envío a la vez: un segundo toque o una segunda lectura del QR no vuelven a marcar
+    if (this.enviando()) return;
     const tipo = this.siguiente();
     const u = this.ubicacion();
     const punto: PuntoMarcacion | undefined =
@@ -279,7 +297,19 @@ export class TimeTrackingComponent {
       this.marcando.set(false);
       this.marcaciones.reload();
     } catch (error) {
-      this.avisos.error(getErrorMessage(error));
+      // La marcación ya estaba guardada (por ejemplo, llegó un envío anterior): no es un error para el docente
+      const codigoError = readApiError(error).code;
+      if (codigoError === 'entrada_repetida' || codigoError === 'salida_repetida') {
+        this.avisos.success(
+          tipo === 'entrada'
+            ? 'Tu entrada ya estaba registrada.'
+            : 'Tu salida ya estaba registrada.',
+        );
+        this.marcando.set(false);
+        this.marcaciones.reload();
+      } else {
+        this.avisos.error(getErrorMessage(error));
+      }
     } finally {
       this.enviando.set(false);
     }
