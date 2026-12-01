@@ -91,7 +91,7 @@
     </section>
 
     <!-- Flujo de marcación -->
-    @if (marcando()) {
+    @if (marcando() && siguiente()) {
       <section class="ui-card flujo">
         <h2>Marcar {{ siguiente() }}</h2>
 

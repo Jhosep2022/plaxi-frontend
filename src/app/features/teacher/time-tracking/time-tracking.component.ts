@@ -229,6 +229,18 @@ export class TimeTrackingComponent {
       this.envioAutomatico = false;
       untracked(() => void this.enviar());
     });
+    // Si el día ya tiene entrada y salida, no hay nada que marcar: se cierra el formulario (antes quedaba
+    // abierto con un botón «Registrar null» al llegar desde el QR con las dos marcaciones hechas)
+    effect(() => {
+      if (!this.marcaciones.hasValue() || this.marcaciones.isLoading() || this.siguiente() !== null) return;
+      untracked(() => {
+        if (!this.marcando()) return;
+        const desdeElQr = this.envioAutomatico;
+        this.envioAutomatico = false;
+        this.cancelar();
+        if (desdeElQr) this.avisos.success('Ya registraste tu entrada y tu salida de hoy.');
+      });
+    });
   }
 
   private usarEnlaceDelQr(): void {

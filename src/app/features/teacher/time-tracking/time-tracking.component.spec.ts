@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject, of } from 'rxjs';
 import { SessionService } from '../../../core/auth/session.service';
 import { Marcacion, PuntoMarcacion } from '../../../core/models/time-tracking.model';
+import { todayIso } from '../../../core/utils/attendance';
 import { TimeTrackingService } from '../../../services/time-tracking.service';
 import { NotificationService } from '../../../shared/ui/notification.service';
 import { TimeTrackingComponent } from './time-tracking.component';
@@ -86,6 +87,42 @@ describe('Marcar entrada y salida', () => {
     enCamino.complete();
     await Promise.all([primero, segundo]);
     expect(service.recordEntry).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer to mark again from the QR link when entry and exit are already done', async () => {
+    const { service } = montar(() => of({} as Marcacion));
+    const avisos = jasmine.createSpyObj<NotificationService>('NotificationService', ['success', 'error']);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'docente/marcacion', component: TimeTrackingComponent }]),
+        { provide: TimeTrackingService, useValue: service },
+        { provide: NotificationService, useValue: avisos },
+        {
+          provide: SessionService,
+          useValue: { activeSpace: () => ({ id: 1, slug: 'colegio' }), userId: () => 3, roleRoute: (...s: (string | number)[]) => ['/docente', ...s] },
+        },
+      ],
+    });
+    const fecha = todayIso();
+    service.getTeacherEntries.and.returnValue(
+      of([
+        { id: 1, tipo: 'entrada', fecha, hora: '07:10' },
+        { id: 2, tipo: 'salida', fecha, hora: '14:05' },
+      ] as Marcacion[]),
+    );
+    spyOn(navigator.geolocation, 'getCurrentPosition').and.callFake((ok) =>
+      ok({ coords: { latitude: punto.latitud, longitude: punto.longitud, accuracy: 5 } } as GeolocationPosition),
+    );
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl('/docente/marcacion?p=7&c=042913', TimeTrackingComponent);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(service.recordEntry).not.toHaveBeenCalled();
+    expect(component.marcando()).toBeFalse();
+    expect(harness.routeNativeElement!.textContent).not.toContain('Registrar null');
+    expect(avisos.success).toHaveBeenCalledWith('Ya registraste tu entrada y tu salida de hoy.');
   });
 
   it('marks on its own when opened from the QR link, once the teacher is at the school', async () => {
