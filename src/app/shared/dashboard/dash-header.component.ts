@@ -15,6 +15,7 @@ import { NotificationBellComponent } from './notification-bell.component';
     h1 { margin: 0; font-size: 28px; color: var(--dark-blue); }
     p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
     .herramientas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .herramientas:empty { display: none; }
     .accion {
       display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px;
       background: var(--lime-green); color: var(--dark-blue); font-weight: bold; text-decoration: none;
@@ -29,9 +30,11 @@ import { NotificationBellComponent } from './notification-bell.component';
     <div class="herramientas">
       @if (!celular()) { <app-notification-bell /> }
       @if (accion(); as accion) {
-        <a class="accion" [routerLink]="accion.link">
-          {{ accion.label }} <fa-icon [icon]="accion.icono" />
-        </a>
+        @if (!(celular() && accion.ocultarEnCelular)) {
+          <a class="accion" [routerLink]="accion.link">
+            {{ accion.label }} <fa-icon [icon]="accion.icono" />
+          </a>
+        }
       }
     </div>
   `,

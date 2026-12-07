@@ -411,6 +411,8 @@ export class SchoolSummaryService {
             label: noLeidos ? `Comunicados (${noLeidos})` : 'Comunicados',
             icono: faBullhorn,
             link: `${base}/comunicados`,
+            // «Comunicados» is already in the bottom bar on phones
+            ocultarEnCelular: true,
           },
           progreso: tarjetasDeNotas(s),
           horario: horarioDeHoy(

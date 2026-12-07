@@ -10,6 +10,8 @@ export interface Accion {
   label: string;
   icono: IconDefinition;
   link: string;
+  // On phones the button is hidden when it repeats an item of the bottom bar
+  ocultarEnCelular?: boolean;
 }
 
 export interface TarjetaProgreso {
