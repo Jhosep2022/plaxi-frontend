@@ -1,15 +1,13 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { esPantallaCelular } from '../../core/utils/breakpoint';
 import { Accion } from './dashboard.models';
-import { NotificationBellComponent } from './notification-bell.component';
 
-// Saludo, avisos de la campana y acción principal del rol.
-// En celular la campana se va a la barra de arriba (app-mobile-nav) y aquí no se muestra.
+// Saludo y acción principal del rol. La campana de avisos está en el sidebar (computadora)
+// y en la barra de arriba (celular).
 @Component({
   selector: 'app-dash-header',
-  imports: [RouterLink, FaIconComponent, NotificationBellComponent],
+  imports: [RouterLink, FaIconComponent],
   styles: `
     :host { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 28px; color: var(--dark-blue); }
@@ -28,7 +26,6 @@ import { NotificationBellComponent } from './notification-bell.component';
       <p>{{ subtitulo() }}</p>
     </div>
     <div class="herramientas">
-      @if (!celular()) { <app-notification-bell /> }
       @if (accion(); as accion) {
         <a class="accion" [routerLink]="accion.link">
           {{ accion.label }} <fa-icon [icon]="accion.icono" />
@@ -41,6 +38,4 @@ export class DashHeaderComponent {
   readonly saludo = input.required<string>();
   readonly subtitulo = input('');
   readonly accion = input<Accion>();
-
-  readonly celular = esPantallaCelular();
 }

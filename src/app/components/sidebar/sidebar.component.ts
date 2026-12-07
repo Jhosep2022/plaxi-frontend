@@ -26,6 +26,8 @@ import { SelectComponent } from '../../shared/ui/select.component';
 import { AccountProfileService } from '../../services/account-profile.service';
 import type { UserProfile } from '../../core/models/profile.model';
 import { NavItem, NavModule, navegacion } from './sidebar.navigation';
+import { NotificationBellComponent } from '../../shared/dashboard/notification-bell.component';
+import { esPantallaCelular } from '../../core/utils/breakpoint';
 
 const COLLAPSED_KEY = 'sidebarCollapsed';
 const esMovil = () => typeof window !== 'undefined' && window.innerWidth <= 768;
@@ -34,9 +36,12 @@ const esMovil = () => typeof window !== 'undefined' && window.innerWidth <= 768;
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css', './sidebar-space.css', './sidebar-mobile.css'],
-  imports: [RouterLink, RouterLinkActive, FaIconComponent, AvatarComponent, SelectComponent],
+  imports: [RouterLink, RouterLinkActive, FaIconComponent, AvatarComponent, SelectComponent, NotificationBellComponent],
 })
 export class SidebarComponent {
+  // Bell of notices at the bottom of the rail, above the photo (on phones it is in the top bar)
+  readonly celular = esPantallaCelular();
+
   private router = inject(Router);
   protected readonly session = inject(SessionService);
   private perfilService = inject(AccountProfileService);

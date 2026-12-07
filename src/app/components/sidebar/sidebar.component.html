@@ -35,6 +35,11 @@
         </a>
       }
 
+      <!-- Campana de avisos (en celular va en la barra de arriba) -->
+      @if (!celular()) {
+        <app-notification-bell class="oscuro" />
+      }
+
       <!-- Avatar + menú de usuario -->
       <app-select #userDropdown class="user-menu-wrapper" placement="side" [ariaLabel]="'Menú de ' + fullName()"
         [actionTrigger]="userTrigger" [actionItems]="userActions" />
