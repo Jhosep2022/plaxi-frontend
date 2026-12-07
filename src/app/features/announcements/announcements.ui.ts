@@ -1,13 +1,21 @@
 import { CATEGORIAS_COMUNICADO, CategoriaComunicado, PUBLICOS, Publico } from '../../core/models/announcements.model';
 import { formatShortDate, todayIso, addDays } from '../../core/utils/attendance';
+import { fechaBolivia, horaBolivia } from '../../core/utils/bolivia-time';
 
-// "Hoy 08:10", "Ayer 16:30" o "Vie, 16 oct"
+// "Hoy 08:10", "Ayer 16:30" o "Vie, 16 oct", en hora de Bolivia: un aviso de las 22:38 del domingo
+// llega de la API como del lunes en UTC y se mostraba con la fecha equivocada
 export function cuando(iso: string): string {
-  const [fecha, hora = ''] = iso.split('T');
-  const hh = hora.slice(0, 5);
+  const fecha = fechaBolivia(iso);
+  const hh = horaBolivia(iso);
   if (fecha === todayIso()) return `Hoy ${hh}`;
   if (fecha === addDays(todayIso(), -1)) return `Ayer ${hh}`;
   return formatShortDate(fecha);
+}
+
+// Day and short month of an event date, for the calendar tile: { dia: '7', mes: 'dic' }
+export function diaYMes(fecha: string): { dia: string; mes: string } {
+  const d = new Date(`${fecha}T12:00:00`);
+  return { dia: String(d.getDate()), mes: d.toLocaleDateString('es', { month: 'short' }).replace('.', '') };
 }
 
 export const categoria = (id: CategoriaComunicado) => CATEGORIAS_COMUNICADO.find((c) => c.id === id)!;

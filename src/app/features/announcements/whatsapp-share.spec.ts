@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree, type ActivatedRouteSnapshot, type RouterStateSnapshot, convertToParamMap } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { announcementLinkGuard } from '../../core/guards/announcement-link.guard';
-import { whatsappShareUrl } from './announcements.ui';
+import { cuando, diaYMes, whatsappShareUrl } from './announcements.ui';
 
 describe('Compartir comunicados por WhatsApp', () => {
   const notice = { id: 42, titulo: 'Reunión de padres', mensaje: 'Los esperamos el viernes a las 18:00 en el patio.', fechaEvento: '2026-11-28' };
@@ -51,5 +51,16 @@ describe('Compartir comunicados por WhatsApp', () => {
     it('goes home when the person is not in that school', () => {
       expect(run(member(), 'otro-colegio')).toBe('/espacios');
     });
+  });
+});
+
+describe('Fecha de los comunicados', () => {
+  it('shows the Bolivian date: a notice sent at 22:00 on Sunday is not from Monday', () => {
+    // 2026-10-05 02:00 UTC is Sunday 4 October, 22:00 in Bolivia
+    expect(cuando('2026-10-05T02:00:00.000Z')).toBe('Dom, 4 oct');
+  });
+
+  it('gives day and short month for the calendar tile', () => {
+    expect(diaYMes('2026-12-07')).toEqual({ dia: '7', mes: 'dic' });
   });
 });

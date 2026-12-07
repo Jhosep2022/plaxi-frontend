@@ -8,23 +8,33 @@
 } @else {
   <div class="enviados">
     @for (c of enviados.value(); track c.id) {
-      <article class="ui-card enviado">
-        <header>
-          <div>
-            <span class="chips">
-              <span class="ui-badge" [class]="categoria(c.categoria).tono">{{ categoria(c.categoria).label }}</span>
-              @if (c.importante) { <span class="ui-badge importante">Importante</span> }
-            </span>
-            <h3>{{ c.titulo }}</h3>
-            <small class="autor">{{ cuando(c.enviado) }}@if (esDireccion()) { · {{ c.autorNombre }} ({{ c.autorRol === 'direccion' ? 'Dirección' : 'Docente' }}) }</small>
-          </div>
+      <article class="ui-card enviado" [class.es-importante]="c.importante">
+        <header class="cabeza">
+          <span class="chips">
+            <span class="ui-badge" [class]="categoria(c.categoria).tono">{{ categoria(c.categoria).label }}</span>
+            @if (c.importante) { <span class="ui-badge importante"><fa-icon [icon]="faExclamation" /> Importante</span> }
+          </span>
+          <small class="fecha" pTooltip="Cuándo se envió" tooltipPosition="top">{{ cuando(c.enviado) }}</small>
         </header>
-        <p class="para"><fa-icon [icon]="faUsers" /> Para {{ publicoLabel(c.publico) }} · {{ cursosLabel(c) }}</p>
+        <h3>{{ c.titulo }}</h3>
+        @if (esDireccion()) {
+          <small class="autor">De {{ c.autorNombre }} · {{ c.autorRol === 'direccion' ? 'Dirección' : 'Docente' }}</small>
+        }
+        <p class="vista-previa">{{ c.mensaje }}</p>
+        <div class="datos">
+          @if (c.fechaEvento) {
+            <span class="dato dato-evento" pTooltip="Fecha del evento" tooltipPosition="top"><fa-icon [icon]="faCalendarDays" /> {{ formatShortDate(c.fechaEvento) }}</span>
+          }
+          <span class="dato" [pTooltip]="'Para ' + publicoLabel(c.publico)" tooltipPosition="top"><fa-icon [icon]="faUsers" /> {{ cursosLabel(c) }}</span>
+        </div>
         <div class="alcance">
-          <div class="linea"><span>Leído por {{ c.alcance.leidos }} de {{ c.alcance.destinatarios }}</span><strong>{{ calculatePercentage(c.alcance.leidos, c.alcance.destinatarios) }}%</strong></div>
+          <div class="linea">
+            <span>Leído por <strong>{{ c.alcance.leidos }}</strong> de {{ c.alcance.destinatarios }}</span>
+            <strong class="porcentaje" [class.nada]="!c.alcance.leidos">{{ calculatePercentage(c.alcance.leidos, c.alcance.destinatarios) }}%</strong>
+          </div>
           <div class="ui-barra tono-lima"><span [style.width.%]="calculatePercentage(c.alcance.leidos, c.alcance.destinatarios)"></span></div>
           @if (c.pideConfirmacion) {
-            <small class="confirmados">{{ c.alcance.confirmados }} confirmaron "Enterado"</small>
+            <small class="confirmados"><fa-icon [icon]="faHandshake" /> {{ c.alcance.confirmados }} confirmaron «Enterado»</small>
           }
         </div>
         <footer class="acciones-enviado">
@@ -35,11 +45,12 @@
             (click)="compartir(c)"
             pTooltip="Abre WhatsApp con el título, el inicio del mensaje y un enlace para leerlo en Aulix. Pégalo en el grupo de padres."
             tooltipPosition="top"
+            aria-label="Compartir por WhatsApp"
           >
-            <fa-icon [icon]="faShareNodes" /> Compartir por WhatsApp
+            <fa-icon [icon]="faWhatsapp" /> WhatsApp
           </button>
           @if (puedeEliminar(c)) {
-            <button type="button" class="ui-btn ui-btn--icono" (click)="eliminar(c)" [attr.aria-label]="'Eliminar ' + c.titulo"><fa-icon [icon]="faTrash" /></button>
+            <button type="button" class="ui-btn ui-btn--icono borrar" (click)="eliminar(c)" pTooltip="Eliminar" tooltipPosition="top" [attr.aria-label]="'Eliminar ' + c.titulo"><fa-icon [icon]="faTrash" /></button>
           }
         </footer>
       </article>
@@ -120,7 +131,7 @@
       <div class="evento"><fa-icon [icon]="faCalendarDays" /> <span>Fecha: <strong>{{ formatLongDate(c.fechaEvento) }}</strong></span></div>
     }
     <p class="mensaje">{{ c.mensaje }}</p>
-    <button type="button" class="ui-btn compartir-whatsapp" (click)="compartir(c)"><fa-icon [icon]="faShareNodes" /> Compartir por WhatsApp</button>
+    <button type="button" class="ui-btn compartir-whatsapp" (click)="compartir(c)"><fa-icon [icon]="faWhatsapp" /> Compartir por WhatsApp</button>
     <div class="ficha-alcance">
       <div><strong>{{ c.alcance.destinatarios }}</strong><small>destinatarios</small></div>
       <div><strong>{{ c.alcance.leidos }}</strong><small>lo leyeron</small></div>

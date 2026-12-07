@@ -24,9 +24,11 @@
                 <small class="fecha">{{ cuando(x.comunicado.enviado) }}</small>
               </span>
               <small class="autor">{{ x.comunicado.autorNombre }} · {{ x.comunicado.autorRol === 'direccion' ? 'Dirección' : 'Docente' }}</small>
+              <span class="extracto">{{ x.comunicado.mensaje }}</span>
               <span class="chips">
                 <span class="ui-badge" [class]="categoria(x.comunicado.categoria).tono">{{ categoria(x.comunicado.categoria).label }}</span>
                 @if (x.comunicado.importante) { <span class="ui-badge importante"><fa-icon [icon]="faExclamation" /> Importante</span> }
+                @if (x.comunicado.fechaEvento) { <span class="ui-badge"><fa-icon [icon]="faCalendarDays" /> {{ formatShortDate(x.comunicado.fechaEvento) }}</span> }
                 @if (x.comunicado.pideConfirmacion && !x.lectura?.confirmado) { <span class="ui-badge tono-crema">Confirmar</span> }
               </span>
             </span>
@@ -40,14 +42,25 @@
     <article class="ui-card detalle">
       @if (abierto(); as x) {
         <button type="button" class="ui-btn ui-btn--secundario volver" (click)="abiertoId.set(0)">← Volver a la lista</button>
-        <span class="chips">
-          <span class="ui-badge" [class]="categoria(x.comunicado.categoria).tono">{{ categoria(x.comunicado.categoria).label }}</span>
-          @if (x.comunicado.importante) { <span class="ui-badge importante"><fa-icon [icon]="faExclamation" /> Importante</span> }
-        </span>
-        <h2>{{ x.comunicado.titulo }}</h2>
-        <p class="meta">De <strong>{{ x.comunicado.autorNombre }}</strong> ({{ x.comunicado.autorRol === 'direccion' ? 'Dirección' : 'Docente' }}) · {{ formatLongDate(fechaBolivia(x.comunicado.enviado)) }}, {{ horaBolivia(x.comunicado.enviado) }}</p>
+        <header class="detalle-cabeza">
+          <span class="chips">
+            <span class="ui-badge" [class]="categoria(x.comunicado.categoria).tono">{{ categoria(x.comunicado.categoria).label }}</span>
+            @if (x.comunicado.importante) { <span class="ui-badge importante"><fa-icon [icon]="faExclamation" /> Importante</span> }
+          </span>
+          <h2>{{ x.comunicado.titulo }}</h2>
+          <div class="remitente">
+            <span class="avatar" aria-hidden="true">{{ iniciales(x.comunicado.autorNombre) }}</span>
+            <span class="remitente-datos">
+              <strong>{{ x.comunicado.autorNombre }}</strong>
+              <small>{{ x.comunicado.autorRol === 'direccion' ? 'Dirección' : 'Docente' }} · {{ formatLongDate(fechaBolivia(x.comunicado.enviado)) }}, {{ horaBolivia(x.comunicado.enviado) }}</small>
+            </span>
+          </div>
+        </header>
         @if (x.comunicado.fechaEvento) {
-          <div class="evento"><fa-icon [icon]="faCalendarDays" /> <span>Fecha: <strong>{{ formatLongDate(x.comunicado.fechaEvento) }}</strong></span></div>
+          <div class="evento-tarjeta">
+            <span class="calendario" aria-hidden="true"><small>{{ diaYMes(x.comunicado.fechaEvento).mes }}</small><strong>{{ diaYMes(x.comunicado.fechaEvento).dia }}</strong></span>
+            <span class="evento-texto"><small>Fecha del evento</small><strong>{{ formatLongDate(x.comunicado.fechaEvento) }}</strong></span>
+          </div>
         }
         <p class="mensaje">{{ x.comunicado.mensaje }}</p>
         @if (x.comunicado.pideConfirmacion) {

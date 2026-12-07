@@ -4,11 +4,12 @@ import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { FormField, form, maxLength, minLength, required, submit } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Tooltip } from 'primeng/tooltip';
-import { faBullhorn, faCalendarDays, faEye, faPaperPlane, faPlus, faShareNodes, faTrash, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faBullhorn, faCalendarDays, faExclamation, faEye, faHandshake, faPaperPlane, faPlus, faTrash, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { SessionService } from '../../core/auth/session.service';
 import { compararParalelos, paraleloLabel } from '../../core/models/academics.model';
 import { CATEGORIAS_COMUNICADO, CategoriaComunicado, Comunicado, PUBLICOS, Publico } from '../../core/models/announcements.model';
-import { formatLongDate, todayIso } from '../../core/utils/attendance';
+import { formatLongDate, formatShortDate, todayIso } from '../../core/utils/attendance';
 import { calculatePercentage } from '../../core/utils/reports';
 import { AcademicsService } from '../../services/academics.service';
 import { Alcance, AnnouncementsService } from '../../services/announcements.service';
@@ -28,7 +29,7 @@ const BORRADOR = { titulo: '', mensaje: '', categoria: 'general' as CategoriaCom
   selector: 'app-sent-announcements',
   imports: [...SELECT, FaIconComponent, FormField, DrawerComponent, EmptyStateComponent, Tooltip],
   templateUrl: './sent.component.html',
-  styleUrls: ['./announcements.css'],
+  styleUrls: ['./announcements.css', './sent.component.css'],
 })
 export class SentComponent {
   private session = inject(SessionService);
@@ -42,6 +43,7 @@ export class SentComponent {
   readonly categoria = categoria;
   readonly cuando = cuando;
   readonly formatLongDate = formatLongDate;
+  readonly formatShortDate = formatShortDate;
   readonly publicoLabel = publicoLabel;
   readonly calculatePercentage = calculatePercentage;
   readonly paraleloLabel = paraleloLabel;
@@ -52,7 +54,9 @@ export class SentComponent {
   readonly faPlus = faPlus;
   readonly faTrash = faTrash;
   readonly faUsers = faUsers;
-  readonly faShareNodes = faShareNodes;
+  readonly faWhatsapp = faWhatsapp;
+  readonly faExclamation = faExclamation;
+  readonly faHandshake = faHandshake;
 
   // Opens WhatsApp with the title, the start of the message and the link to read it in Aulix
   compartir(c: Comunicado): void {

@@ -4,12 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBullhorn, faCalendarDays, faCircleCheck, faExclamation, faHandshake } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../core/auth/session.service';
-import { formatLongDate } from '../../core/utils/attendance';
+import { formatLongDate, formatShortDate } from '../../core/utils/attendance';
+import { iniciales } from '../../core/models/people.model';
 import { ComunicadoRecibido, AnnouncementsService } from '../../services/announcements.service';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { getErrorMessage } from '../management/academics/academics.ui';
-import { categoria, cuando } from './announcements.ui';
+import { categoria, cuando, diaYMes } from './announcements.ui';
 import { fechaBolivia, horaBolivia } from '../../core/utils/bolivia-time';
 
 type Filtro = 'todos' | 'no-leidos' | 'importantes';
@@ -19,7 +20,7 @@ type Filtro = 'todos' | 'no-leidos' | 'importantes';
   selector: 'app-announcements-inbox',
   imports: [FaIconComponent, EmptyStateComponent],
   templateUrl: './inbox.component.html',
-  styleUrls: ['./announcements.css'],
+  styleUrls: ['./announcements.css', './inbox.component.css'],
 })
 export class InboxComponent {
   private session = inject(SessionService);
@@ -29,6 +30,9 @@ export class InboxComponent {
   readonly categoria = categoria;
   readonly cuando = cuando;
   readonly formatLongDate = formatLongDate;
+  readonly formatShortDate = formatShortDate;
+  readonly diaYMes = diaYMes;
+  readonly iniciales = iniciales;
   readonly fechaBolivia = fechaBolivia;
   readonly horaBolivia = horaBolivia;
   readonly faBullhorn = faBullhorn;
