@@ -9,6 +9,8 @@ import type { UserProfile } from '../../core/models/profile.model';
 import { AccountProfileService } from '../../services/account-profile.service';
 import { subjectIcon } from '../../shared/ui/academic-icons';
 import { AvatarComponent } from '../../shared/ui/avatar.component';
+import { esPantallaCelular } from '../../core/utils/breakpoint';
+import { NotificationBellComponent } from '../../shared/dashboard/notification-bell.component';
 import { NavItem, NavModule, moduloParaRuta, navegacion } from '../sidebar/sidebar.navigation';
 
 // Cuántos módulos van en la barra; el resto, la cuenta y salir van en «Más»
@@ -16,16 +18,19 @@ const EN_BARRA = 4;
 
 type Hoja = { tipo: 'modulo'; modulo: NavModule } | { tipo: 'mas' };
 
-// Navegación de celular (hasta 768 px): barra arriba con el título y la foto, y barra abajo con los
+// Navegación de celular (hasta 768 px): barra arriba con el título, la campana de avisos y la foto, y barra abajo con los
 // módulos principales, como en las apps. El contenido usa todo el ancho. En tablet y computadora no se muestra.
 @Component({
   selector: 'app-mobile-nav',
-  imports: [RouterLink, FaIconComponent, AvatarComponent],
+  imports: [RouterLink, FaIconComponent, AvatarComponent, NotificationBellComponent],
   templateUrl: './mobile-nav.component.html',
   styleUrl: './mobile-nav.component.css',
   host: { '(document:keydown.escape)': 'cerrar()' },
 })
 export class MobileNavComponent {
+  // The bell lives here on phones (and only here, so the notices are asked once)
+  readonly celular = esPantallaCelular();
+
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly perfilService = inject(AccountProfileService);

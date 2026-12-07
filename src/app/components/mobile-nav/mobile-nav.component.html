@@ -8,6 +8,9 @@
       <small>{{ e.nombre }}</small>
     }
   </div>
+  @if (celular()) {
+    <app-notification-bell class="oscuro" />
+  }
   <button type="button" class="yo" (click)="abrirMas()" aria-label="Mi cuenta y más opciones">
     @if (perfil(); as p) {
       <app-avatar [avatar]="p.avatar" [imageUrl]="p.imagenUrl" [firstName]="p.nombre" [lastName]="p.primerApellido" [size]="34" label="" />
