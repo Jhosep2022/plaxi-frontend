@@ -389,7 +389,6 @@ export class SchoolSummaryService {
       map(({ perfil, seguimiento: s, recibidos, hijo }): ResumenData => {
         const nombre = hijo.nombre.split(' ')[0];
         const hoy = todayIso();
-        const noLeidos = sinLeer(recibidos, 99).length;
         const eventos = recibidos
           .filter((r) => r.comunicado.fechaEvento >= hoy)
           .sort((a, b) =>
@@ -407,13 +406,7 @@ export class SchoolSummaryService {
         return {
           saludo: `¡Hola, ${perfil.nombre}!`,
           subtitulo: `Así le va a ${nombre} en ${espacio.nombre}.`,
-          accion: {
-            label: noLeidos ? `Comunicados (${noLeidos})` : 'Comunicados',
-            icono: faBullhorn,
-            link: `${base}/comunicados`,
-            // «Comunicados» is already in the bottom bar on phones
-            ocultarEnCelular: true,
-          },
+          // No main button: the bell and the Comunicados menu already open the notices
           progreso: tarjetasDeNotas(s),
           horario: horarioDeHoy(
             s.horario,

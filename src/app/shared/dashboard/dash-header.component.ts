@@ -30,11 +30,9 @@ import { NotificationBellComponent } from './notification-bell.component';
     <div class="herramientas">
       @if (!celular()) { <app-notification-bell /> }
       @if (accion(); as accion) {
-        @if (!(celular() && accion.ocultarEnCelular)) {
-          <a class="accion" [routerLink]="accion.link">
-            {{ accion.label }} <fa-icon [icon]="accion.icono" />
-          </a>
-        }
+        <a class="accion" [routerLink]="accion.link">
+          {{ accion.label }} <fa-icon [icon]="accion.icono" />
+        </a>
       }
     </div>
   `,
