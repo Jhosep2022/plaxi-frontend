@@ -1,0 +1,100 @@
+/* Staff permissions: cards for "Mis permisos" and for the direction */
+.permisos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 14px;
+}
+
+.permiso {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.permiso header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.permiso header strong {
+  display: block;
+  font-size: 15px;
+}
+
+.permiso header small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.motivo {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.reemplazo,
+.respuesta,
+.aviso-choque {
+  margin: 0;
+  font-size: 13px;
+}
+
+.reemplazo {
+  color: var(--dark-blue);
+}
+
+.respuesta {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.aviso-choque {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--cream-soft);
+  color: var(--cream-strong);
+}
+
+.respaldo-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page-bg);
+  color: var(--dark-blue);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.respaldo-ver:hover {
+  border-color: var(--lime-green);
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.rechazado {
+  background: #fdf0ee;
+  color: #c0392b;
+}
+
+.pestanas {
+  margin-bottom: 14px;
+}

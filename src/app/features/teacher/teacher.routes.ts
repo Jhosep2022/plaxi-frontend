@@ -22,6 +22,8 @@ export default [
   { path: 'clases/:asignacionId', title: 'Aula', loadComponent: () => import('../classrooms/teacher/teacher-classroom.component').then((m) => m.TeacherClassroomComponent) },
   { path: 'horario', title: 'Mi horario', loadComponent: () => import('../schedule/my-schedule.component').then((m) => m.MyScheduleComponent) },
   { path: 'marcacion', title: 'Marcación', canActivate: [spaceTypeGuard('colegio')], loadComponent: () => import('./time-tracking/time-tracking.component').then((m) => m.TimeTrackingComponent) },
+  // A day off or some hours, with its backing; the direction approves it and names a replacement
+  { path: 'permisos', title: 'Mis permisos', canActivate: [spaceTypeGuard('colegio')], loadComponent: () => import('../staff-leave/my-leaves.component').then((m) => m.MyLeavesComponent) },
   { path: 'marcacion/historial', title: 'Mi historial de marcaciones', canActivate: [spaceTypeGuard('colegio')], loadComponent: () => import('./time-tracking/time-tracking-history.component').then((m) => m.TimeTrackingHistoryComponent) },
 
   // Academia: estudiantes, invitaciones y sesiones en vivo

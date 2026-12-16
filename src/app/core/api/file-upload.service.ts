@@ -5,7 +5,7 @@ import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { SessionService } from '../auth/session.service';
 
-export type UsoArchivo = 'tema' | 'entrega' | 'licencia';
+export type UsoArchivo = 'tema' | 'entrega' | 'licencia' | 'permiso';
 
 // Subida de archivos al almacenamiento (MinIO en desarrollo, Cloudflare R2 en producción):
 // la API firma un enlace de subida, el navegador sube el archivo directo y la API lo confirma.
@@ -21,10 +21,10 @@ export class FileUploadService {
   }
 
   // Sube y confirma el archivo; devuelve su id
-  upload(uso: UsoArchivo, archivo: File, recursoId: number): Observable<number> {
+  upload(uso: UsoArchivo, archivo: File, recursoId?: number): Observable<number> {
     const tipo = archivo.type || 'application/octet-stream';
     return this.http
-      .post<{ id: number; urlSubida: string }>(`${this.url}/subida`, { uso, nombre: archivo.name, tipoMime: tipo, bytes: archivo.size, recursoId })
+      .post<{ id: number; urlSubida: string }>(`${this.url}/subida`, { uso, nombre: archivo.name, tipoMime: tipo, bytes: archivo.size, ...(recursoId ? { recursoId } : {}) })
       .pipe(
         switchMap((subida) =>
           this.storageHttp.put(subida.urlSubida, archivo, { headers: { 'Content-Type': tipo }, responseType: 'text' }).pipe(

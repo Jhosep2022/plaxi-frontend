@@ -53,7 +53,7 @@
             <tbody>
               @for (f of teachers.visible(); track f.id) {
                 <tr>
-                  <td><strong>{{ f.nombre }}</strong>@if (f.salidasAnticipadas) { <br /><small class="ui-ayuda">{{ f.salidasAnticipadas }} {{ f.salidasAnticipadas === 1 ? 'salida anticipada' : 'salidas anticipadas' }}</small> }</td>
+                  <td><strong>{{ f.nombre }}</strong>@if (f.salidasAnticipadas) { <br /><small class="ui-ayuda">{{ f.salidasAnticipadas }} {{ f.salidasAnticipadas === 1 ? 'salida anticipada' : 'salidas anticipadas' }}</small> }@if (f.conPermiso) { <br /><small class="ui-ayuda">{{ f.conPermiso }} {{ f.conPermiso === 1 ? 'día con permiso' : 'días con permiso' }}</small> }</td>
                   <td class="num">{{ f.esperados }}</td>
                   <td class="num">{{ f.aTiempo }}</td>
                   <td class="num">{{ f.atrasos }}@if (f.minutosAtraso) { <small class="ui-ayuda"> ({{ f.minutosAtraso }} min)</small> }</td>

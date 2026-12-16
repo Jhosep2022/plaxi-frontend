@@ -1,6 +1,8 @@
+import { type Permiso, StaffLeaveService } from '../../../services/staff-leave.service';
+import { catchError } from 'rxjs/operators';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faClock, faFileCsv, faHourglassHalf, faMagnifyingGlass, faPrint, faUserClock, faUserXmark } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../core/auth/session.service';
@@ -27,6 +29,7 @@ interface FilaDocente {
   minutosAtraso: number;
   faltas: number; // días pasados sin marcar entrada
   salidasAnticipadas: number;
+  conPermiso: number; // días con un permiso aprobado: no cuentan como falta ni atraso
   puntualidad: number; // % de días a tiempo sobre los días que ya pasaron
 }
 
@@ -41,6 +44,7 @@ interface FilaDocente {
 export class PunctualityComponent {
   private academico = inject(AcademicsService);
   private marcacion = inject(TimeTrackingService);
+  private permisos = inject(StaffLeaveService);
   private readonly espacioId = inject(SessionService).activeSpace()!.id;
   private readonly printing = injectPrintMode();
 
@@ -63,6 +67,7 @@ export class PunctualityComponent {
       forkJoin({
         marcaciones: this.marcacion.getEntriesBetween(this.espacioId, params.desde, params.hasta),
         docentes: this.academico.getTeachers(this.espacioId),
+        permisos: this.permisos.all().pipe(catchError(() => of([] as Permiso[]))),
       }),
   });
 
@@ -73,7 +78,7 @@ export class PunctualityComponent {
     const fila = (docenteId: number) => {
       if (!filas.has(docenteId)) {
         const nombre = d.docentes.find((x) => x.id === docenteId)?.nombre ?? `Docente ${docenteId}`;
-        filas.set(docenteId, { id: docenteId, nombre, esperados: 0, aTiempo: 0, atrasos: 0, minutosAtraso: 0, faltas: 0, salidasAnticipadas: 0, puntualidad: 0 });
+        filas.set(docenteId, { id: docenteId, nombre, esperados: 0, aTiempo: 0, atrasos: 0, minutosAtraso: 0, faltas: 0, salidasAnticipadas: 0, conPermiso: 0, puntualidad: 0 });
       }
       return filas.get(docenteId)!;
     };
@@ -83,6 +88,12 @@ export class PunctualityComponent {
         f.esperados++;
         const delDia = d.marcaciones.filter((m) => m.docenteId === docenteId && m.fecha === fecha);
         const entrada = delDia.find((m) => m.tipo === 'entrada');
+        // Approved permission: a whole day is never an absence; some hours cover a missing or late entry
+        const permiso = d.permisos.find((p) => p.estado === 'aprobado' && p.persona.id === docenteId && p.desde <= fecha && fecha <= p.hasta);
+        if (permiso && (!permiso.horaDesde || !entrada || entrada.estado === 'atraso')) {
+          if (fecha < this.hoy || entrada) f.conPermiso++;
+          continue;
+        }
         if (!entrada) {
           if (fecha < this.hoy) f.faltas++;
         } else if (entrada.estado === 'atraso') {
