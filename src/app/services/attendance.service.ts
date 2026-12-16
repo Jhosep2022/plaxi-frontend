@@ -172,6 +172,7 @@ export class AttendanceService {
         hasta: leave.hasta,
         motivo: leave.motivo,
         archivo: leave.archivo,
+        archivoId: leave.archivoId ?? undefined,
       })
       .pipe(map((row) => ({ ...row, solicitadaPor: row.solicitadaPor ?? 0 })));
   }

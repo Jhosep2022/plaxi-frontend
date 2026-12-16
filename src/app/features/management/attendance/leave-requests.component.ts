@@ -24,6 +24,8 @@ import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
 import { getErrorMessage } from '../academics/academics.ui';
+import { Tooltip } from 'primeng/tooltip';
+import { FileUploadService } from '../../../core/api/file-upload.service';
 
 // Licencias solicitadas por los padres: la dirección las aprueba o rechaza
 @Component({
@@ -36,6 +38,7 @@ import { getErrorMessage } from '../academics/academics.ui';
     PageHeaderComponent,
     DrawerComponent,
     EmptyStateComponent,
+    Tooltip,
   ],
   styleUrls: ['./leave-requests.component.css'],
   templateUrl: './leave-requests.component.html',
@@ -45,10 +48,16 @@ export class LeaveRequestsComponent {
   private asistencia = inject(AttendanceService);
   private academico = inject(AcademicsService);
   private avisos = inject(NotificationService);
+  private archivos = inject(FileUploadService);
 
   readonly faCheck = faCheck;
   readonly faXmark = faXmark;
   readonly faPaperclip = faPaperclip;
+
+  // The parent's certificate or letter, in a new tab
+  verRespaldo(archivoId: number): void {
+    this.archivos.openInNewTab(archivoId);
+  }
   readonly faFileMedical = faFileMedical;
   private readonly espacioId = this.session.activeSpace()!.id;
 

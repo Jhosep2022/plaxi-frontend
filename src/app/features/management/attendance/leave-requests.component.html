@@ -58,10 +58,14 @@
             >
           </header>
           <p class="motivo">{{ item.licencia.motivo }}</p>
-          @if (item.licencia.archivo) {
-            <span class="archivo"
-              ><fa-icon [icon]="faPaperclip" />
-              {{ item.licencia.archivo }}</span
+          @if (item.licencia.archivoId) {
+            <button type="button" class="archivo archivo-abrir" (click)="verRespaldo(item.licencia.archivoId)"
+              [attr.aria-label]="'Ver el respaldo ' + item.licencia.archivo">
+              <fa-icon [icon]="faPaperclip" /> <span>{{ item.licencia.archivo }}</span> <strong>Ver</strong>
+            </button>
+          } @else if (item.licencia.archivo) {
+            <span class="archivo" pTooltip="Se pidió antes de que Aulix guardara los archivos: solo quedó el nombre. Pide el respaldo a la familia." tooltipPosition="top"
+              ><fa-icon [icon]="faPaperclip" /> {{ item.licencia.archivo }} · sin archivo</span
             >
           }
           @if (item.licencia.respuesta) {

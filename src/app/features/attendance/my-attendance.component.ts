@@ -1,5 +1,5 @@
 import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom, forkJoin, of } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -21,6 +21,7 @@ import {
   faPlus,
   faUserCheck,
   faUserXmark,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../core/auth/session.service';
 import {
@@ -47,6 +48,7 @@ import { subjectIcon } from '../../shared/ui/academic-icons';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { AcademyStudentAttendanceComponent } from '../academy/academy-attendance.component';
 import { getErrorMessage } from '../management/academics/academics.ui';
+import { FileUploadService } from '../../core/api/file-upload.service';
 
 const LICENCIA_VACIA = { desde: '', hasta: '', motivo: '' };
 
@@ -75,6 +77,7 @@ export class MyAttendanceComponent {
   private academico = inject(AcademicsService);
   private perfiles = inject(AccountProfileService);
   private avisos = inject(NotificationService);
+  private archivos = inject(FileUploadService);
   private hijoActivo = inject(SelectedChildService);
 
   readonly estadoDiaLabel = ESTADO_DIA_LABEL;
@@ -88,6 +91,7 @@ export class MyAttendanceComponent {
   readonly faPlus = faPlus;
   readonly faPaperclip = faPaperclip;
   readonly faCalendarCheck = faCalendarCheck;
+  readonly faXmark = faXmark;
 
   readonly espacio = this.session.activeSpace()!;
   readonly esPadre = this.session.activeRole() === 'padre';
@@ -175,7 +179,10 @@ export class MyAttendanceComponent {
   // ---------- Solicitar licencia (padre) ----------
   readonly drawerAbierto = signal(false);
   readonly guardando = signal(false);
-  readonly archivo = signal('');
+  // The backing chosen for the request: it is uploaded when the request is sent
+  readonly archivo = signal<File | null>(null);
+  readonly errorArchivo = signal('');
+  private readonly inputArchivo = viewChild<ElementRef<HTMLInputElement>>('inputArchivo');
   readonly hoy = todayIso();
   readonly modelo = signal({ ...LICENCIA_VACIA });
   readonly formulario = form(this.modelo, (s) => {
@@ -195,15 +202,48 @@ export class MyAttendanceComponent {
     });
   });
 
+  // Every request starts empty: dates of today, no reason and no file (also after another child's request)
   abrirSolicitud(): void {
     this.modelo.set({ desde: this.hoy, hasta: this.hoy, motivo: '' });
-    this.archivo.set('');
+    this.quitarArchivo();
     this.formulario().reset();
     this.drawerAbierto.set(true);
   }
 
   elegirArchivo(event: Event): void {
-    this.archivo.set((event.target as HTMLInputElement).files?.[0]?.name ?? '');
+    const elegido = (event.target as HTMLInputElement).files?.[0] ?? null;
+    if (!elegido) return;
+    if (!RESPALDO_TIPOS.includes(elegido.type)) {
+      this.errorArchivo.set('Sube un PDF o una foto (JPG, PNG o WEBP).');
+      this.limpiarInput();
+      return;
+    }
+    if (elegido.size > RESPALDO_MAX_BYTES) {
+      this.errorArchivo.set('El archivo pesa más de 5 MB. Sube uno más liviano o una foto.');
+      this.limpiarInput();
+      return;
+    }
+    this.errorArchivo.set('');
+    this.archivo.set(elegido);
+  }
+
+  quitarArchivo(): void {
+    this.archivo.set(null);
+    this.errorArchivo.set('');
+    this.limpiarInput();
+  }
+
+  private limpiarInput(): void {
+    const input = this.inputArchivo()?.nativeElement;
+    if (input) input.value = '';
+  }
+
+  tamano(bytes: number): string {
+    return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  verRespaldo(archivoId: number): void {
+    this.archivos.openInNewTab(archivoId);
   }
 
   solicitar(): void {
@@ -212,6 +252,8 @@ export class MyAttendanceComponent {
     submit(this.formulario, async () => {
       this.guardando.set(true);
       try {
+        const elegido = this.archivo();
+        const archivoId = elegido ? await firstValueFrom(this.archivos.upload('licencia', elegido, est.id)) : null;
         await firstValueFrom(
           this.asistencia.requestLeave({
             espacioId: this.espacio.id,
@@ -219,9 +261,11 @@ export class MyAttendanceComponent {
             solicitadaPor: this.usuarioId,
             ...this.modelo(),
             motivo: this.modelo().motivo.trim(),
-            archivo: this.archivo(),
+            archivo: elegido?.name ?? '',
+            archivoId,
           }),
         );
+        this.quitarArchivo();
         this.avisos.success('Licencia solicitada. La dirección la revisará.');
         this.drawerAbierto.set(false);
         this.datos.reload();
@@ -251,3 +295,6 @@ export class MyAttendanceComponent {
     this.loadResources.some((resource) => !!resource.error()),
   );
 }
+
+const RESPALDO_TIPOS = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+const RESPALDO_MAX_BYTES = 5 * 1024 * 1024;

@@ -90,10 +90,17 @@
               <small>{{ ocupacion(sel) }}%</small>
             </div>
           </header>
+          @if (inscritos().length > 5) {
+            <label class="buscar-inscrito">
+              <fa-icon [icon]="faMagnifyingGlass" />
+              <input class="ui-input" type="search" placeholder="Buscar por nombre o CI" aria-label="Buscar estudiante en el paralelo"
+                [value]="buscar()" (input)="buscar.set($any($event.target).value)" />
+            </label>
+          }
           <ul class="lista inscritos">
-            @for (e of inscritos(); track e.id; let n = $index) {
+            @for (e of inscritosVisibles(); track e.id; let n = $index) {
               <li>
-                <span class="numero">{{ n + 1 }}</span>
+                <span class="numero">{{ (pagina() - 1) * porPagina + n + 1 }}</span>
                 <span class="avatar">{{ iniciales(e.nombre) }}</span>
                 <span class="nombre"><strong>{{ e.nombre }}</strong><small>{{ edadDe(e) }} años · CI {{ e.ci }}</small></span>
                 <app-select placeholder="Cambiar a…" [value]="''" class="mover compacto" [ariaLabel]="'Cambiar de paralelo a ' + e.nombre" [disabled]="trabajando() === e.id" (valueChange)="cambiar(e, $event)">
@@ -106,9 +113,20 @@
                 <button type="button" class="ui-btn ui-btn--icono" [disabled]="trabajando() === e.id" (click)="retirar(e)" [attr.aria-label]="'Retirar a ' + e.nombre" title="Retirar del curso"><fa-icon [icon]="faUserMinus" /></button>
               </li>
             } @empty {
-              <li class="vacio">Todavía no hay estudiantes inscritos en este paralelo.</li>
+              <li class="vacio">{{ buscar() ? 'Nadie con ese nombre o CI en ' + paraleloLabel(sel) + '.' : 'Todavía no hay estudiantes inscritos en este paralelo.' }}</li>
             }
           </ul>
+          @if (enOtrosParalelos().length) {
+            <div class="en-otros">
+              <span class="secundario">En otros paralelos:</span>
+              @for (o of enOtrosParalelos(); track o.id) {
+                <button type="button" class="ui-btn ui-btn--secundario chico" (click)="irA(o.paraleloId, o.nombre)">{{ o.nombre }} · {{ o.paralelo }}</button>
+              }
+            </div>
+          }
+          @if (paginas() > 1) {
+            <app-pagination label="Páginas de estudiantes del paralelo" [pageCount]="paginas()" [(page)]="pagina" />
+          }
         </section>
       }
     </div>

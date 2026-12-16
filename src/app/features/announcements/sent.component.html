@@ -104,11 +104,32 @@
       <label class="check"><input type="checkbox" id="com-todos" [checked]="todoElColegio()" (change)="todoElColegio.set($any($event.target).checked)" /> Todo el colegio</label>
     }
     @if (!esDireccion() || !todoElColegio()) {
-      <div class="opciones">
-        @for (p of cursosDisponibles(); track p.id) {
-          <label class="opcion" [class.activa]="paraleloIds().includes(p.id)">
-            <input type="checkbox" [id]="'com-curso-' + p.id" [checked]="paraleloIds().includes(p.id)" (change)="alternarCurso(p.id, $any($event.target).checked)" /> {{ paraleloLabel(p) }}
-          </label>
+      <div class="niveles">
+        @for (n of cursosPorNivel(); track n.id) {
+          @let elegidos = elegidosDe(n.cursos);
+          @let abierto = nivelesAbiertos().includes(n.id) || cursosPorNivel().length === 1;
+          <section class="nivel" [class.con-elegidos]="elegidos">
+            <div class="nivel-cabecera">
+              <label class="check nivel-todo">
+                <input type="checkbox" [id]="'com-nivel-' + n.id" [checked]="elegidos === n.cursos.length" [indeterminate]="elegidos > 0 && elegidos < n.cursos.length"
+                  (change)="alternarNivel(n.cursos, $any($event.target).checked)" />
+                <strong>{{ n.label }}</strong>
+              </label>
+              <button type="button" class="nivel-abrir" [attr.aria-expanded]="abierto" [attr.aria-controls]="'com-cursos-' + n.id" (click)="alternarAbierto(n.id)">
+                {{ elegidos ? elegidos + ' de ' + n.cursos.length : n.cursos.length + ' cursos' }}
+                <fa-icon [icon]="abierto ? faChevronUp : faChevronDown" />
+              </button>
+            </div>
+            @if (abierto) {
+              <div class="opciones" [id]="'com-cursos-' + n.id">
+                @for (p of n.cursos; track p.id) {
+                  <label class="opcion" [class.activa]="paraleloIds().includes(p.id)">
+                    <input type="checkbox" [id]="'com-curso-' + p.id" [checked]="paraleloIds().includes(p.id)" (change)="alternarCurso(p.id, $any($event.target).checked)" /> {{ p.label }}
+                  </label>
+                }
+              </div>
+            }
+          </section>
         }
       </div>
     }
@@ -138,13 +159,22 @@
       @if (c.pideConfirmacion) { <div><strong>{{ c.alcance.confirmados }}</strong><small>confirmaron</small></div> }
     </div>
     <h3 class="sub">{{ c.pideConfirmacion ? 'Falta que confirmen' : 'Todavía no lo leyeron' }} ({{ pendientes.value().length }})</h3>
+    @if (pendientes.value().length > 10) {
+      <input class="ui-input buscar-pendiente" type="search" placeholder="Buscar por nombre" aria-label="Buscar en la lista"
+        [value]="buscarPendiente()" (input)="buscarPendiente.set($any($event.target).value); verHasta.set(50)" />
+    }
     <ul class="pendientes">
-      @for (p of pendientes.value().slice(0, 50); track p.nombre + p.tipo) {
+      @for (p of pendientesVisibles(); track p.nombre + p.tipo) {
         <li><span>{{ p.nombre }}</span><small>{{ p.tipo }}</small></li>
       } @empty {
-        <li class="vacio">¡Todos lo recibieron! 🎉</li>
+        <li class="vacio">{{ buscarPendiente() ? 'Nadie con ese nombre en la lista.' : '¡Todos lo recibieron! 🎉' }}</li>
       }
-      @if (pendientes.value().length > 50) { <li class="vacio">y {{ pendientes.value().length - 50 }} más…</li> }
     </ul>
+    @if (pendientesFiltrados().length > verHasta()) {
+      <div class="ver-mas">
+        <button type="button" class="ui-btn ui-btn--secundario" (click)="verHasta.set(verHasta() + 50)">Ver {{ min(50, pendientesFiltrados().length - verHasta()) }} más</button>
+        <button type="button" class="ui-btn ui-btn--secundario" (click)="verHasta.set(pendientesFiltrados().length)">Ver todos ({{ pendientesFiltrados().length }})</button>
+      </div>
+    }
   }
 </app-drawer>

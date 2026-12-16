@@ -170,3 +170,28 @@
   text-align: center;
   color: var(--muted);
 }
+
+/* A student's parents: each name opens their record in Padres y tutores */
+.tutores {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tutor-enlace {
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
+.tutor-enlace:hover {
+  color: var(--dark-blue);
+  text-decoration-color: var(--lime-green);
+}
+
+/* The parent opened from a student's row */
+tr.resaltado td {
+  background: var(--lime-soft);
+}

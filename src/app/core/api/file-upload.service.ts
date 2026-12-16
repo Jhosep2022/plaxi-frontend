@@ -5,7 +5,7 @@ import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { SessionService } from '../auth/session.service';
 
-export type UsoArchivo = 'tema' | 'entrega';
+export type UsoArchivo = 'tema' | 'entrega' | 'licencia';
 
 // Subida de archivos al almacenamiento (MinIO en desarrollo, Cloudflare R2 en producción):
 // la API firma un enlace de subida, el navegador sube el archivo directo y la API lo confirma.
@@ -43,5 +43,18 @@ export class FileUploadService {
   // Enlace temporal para ver o descargar el archivo
   downloadUrl(archivoId: number): Observable<string> {
     return this.http.get<{ url: string }>(`${this.url}/${archivoId}/enlace`).pipe(map((r) => r.url));
+  }
+
+  // Opens the file in a new tab. The tab is opened during the click (so the browser does not block it as a
+  // pop-up) and goes to the temporary link once the API gives it.
+  openInNewTab(archivoId: number): void {
+    const pestana = window.open('', '_blank');
+    this.downloadUrl(archivoId).subscribe({
+      next: (url) => {
+        if (pestana) pestana.location.href = url;
+        else window.location.href = url;
+      },
+      error: () => pestana?.close(),
+    });
   }
 }

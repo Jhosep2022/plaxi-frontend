@@ -126,10 +126,17 @@
                 </p>
               } @else {
                 <p class="error">
-                  Estás a {{ distanciaLabel(c.distancia) }} de
-                  {{ c.punto.nombre }}. Acércate a menos de
-                  {{ c.punto.radioM }} m para marcar.
+                  El punto más cercano es <strong>{{ c.punto.nombre }}</strong>, a {{ distanciaLabel(c.distancia) }}.
+                  Acércate a menos de {{ c.punto.radioM }} m para marcar.
                 </p>
+                <!-- A computer without GPS places itself by its internet connection: it can be off by hundreds of metres -->
+                @if ((ubicacion()?.precision ?? 0) > c.punto.radioM) {
+                  <p class="aviso-precision">
+                    Tu {{ esCelular ? 'celular' : 'equipo' }} calcula tu ubicación con un margen de ±{{ distanciaLabel(ubicacion()!.precision) }}, así que
+                    puede ubicarte lejos aunque estés en el colegio.
+                    {{ esCelular ? 'Activa la ubicación precisa (GPS) y vuelve a intentar al aire libre.' : 'Marca desde tu celular con la ubicación encendida.' }}
+                  </p>
+                }
                 <button
                   type="button"
                   class="ui-btn ui-btn--secundario chico"

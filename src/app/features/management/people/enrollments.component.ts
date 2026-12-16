@@ -13,8 +13,10 @@ import {
   faChartPie,
   faDoorClosed,
   faUserClock,
+  faMagnifyingGlass,
   faUserMinus,
 } from '@fortawesome/free-solid-svg-icons';
+import { PaginationComponent } from '../../../shared/ui/pagination.component';
 import { SessionService } from '../../../core/auth/session.service';
 import {
   NIVELES,
@@ -46,6 +48,7 @@ import { SELECT } from '../../../shared/ui/select.component';
     PageHeaderComponent,
     EmptyStateComponent,
     DrawerComponent,
+    PaginationComponent,
   ],
   templateUrl: './enrollments.component.html',
   styleUrls: ['./people.css', './enrollments.component.css'],
@@ -63,6 +66,7 @@ export class EnrollmentsComponent {
   readonly faDoorClosed = faDoorClosed;
   readonly faUserClock = faUserClock;
   readonly faUserMinus = faUserMinus;
+  readonly faMagnifyingGlass = faMagnifyingGlass;
   private readonly hoy = todayIso();
 
   readonly gestion = rxResource({ stream: () => this.personas.activeYear() });
@@ -102,6 +106,38 @@ export class EnrollmentsComponent {
       .value()
       .filter((e) => e.paraleloId === this.seleccionadoId()),
   );
+
+  // Search by name or CI in the open class group, 15 per page. A name that is in another class group
+  // shows where it is, so the direction can jump there.
+  readonly buscar = linkedSignal({ source: this.seleccionadoId, computation: () => '' });
+  readonly pagina = linkedSignal({ source: () => [this.seleccionadoId(), this.buscar()], computation: () => 1 });
+  readonly porPagina = 15;
+  private readonly coincide = (e: Estudiante, texto: string) =>
+    e.nombre.toLowerCase().includes(texto) || (e.ci ?? '').toLowerCase().includes(texto);
+  readonly inscritosFiltrados = computed(() => {
+    const texto = this.buscar().trim().toLowerCase();
+    return texto ? this.inscritos().filter((e) => this.coincide(e, texto)) : this.inscritos();
+  });
+  readonly paginas = computed(() => Math.max(1, Math.ceil(this.inscritosFiltrados().length / this.porPagina)));
+  readonly inscritosVisibles = computed(() => {
+    const desde = (this.pagina() - 1) * this.porPagina;
+    return this.inscritosFiltrados().slice(desde, desde + this.porPagina);
+  });
+  readonly enOtrosParalelos = computed(() => {
+    const texto = this.buscar().trim().toLowerCase();
+    if (texto.length < 2) return [];
+    const nombres = new Map(this.paralelos.value().map((p) => [p.id, paraleloLabel(p)]));
+    return this.estudiantes
+      .value()
+      .filter((e) => e.paraleloId && e.paraleloId !== this.seleccionadoId() && this.coincide(e, texto))
+      .slice(0, 5)
+      .map((e) => ({ id: e.id, nombre: e.nombre, paraleloId: e.paraleloId!, paralelo: nombres.get(e.paraleloId!) ?? '' }));
+  });
+
+  irA(paraleloId: number, nombre: string): void {
+    this.seleccionadoId.set(paraleloId);
+    this.buscar.set(nombre);
+  }
   readonly sinCurso = computed(() =>
     this.estudiantes.value().filter((e) => !e.paraleloId && !e.retiro),
   );

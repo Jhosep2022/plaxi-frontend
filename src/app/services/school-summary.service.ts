@@ -17,6 +17,7 @@ import {
   faUserCheck,
   faUserClock,
   faUserGraduate,
+  faUserPlus,
   faUserXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import {
@@ -122,6 +123,8 @@ export class SchoolSummaryService {
         return this.estudiante(membresia, usuarioId);
       case 'padre':
         return this.padre(membresia, child);
+      case 'secretaria':
+        return this.direccion(membresia, usuarioId, true);
       default:
         return this.direccion(membresia, usuarioId);
     }
@@ -497,21 +500,22 @@ export class SchoolSummaryService {
     );
   }
 
-  // ---------- Dirección ----------
+  // ---------- Dirección y secretaría ----------
+  // The secretary gets its own panel from the same data, without what only the direction sees or does:
+  // staff time-tracking (it cannot read it) and closing periods. Its links go to /secretaria.
   private direccion(
     { espacio }: Membership,
     usuarioId: number,
+    esSecretaria = false,
   ): Observable<ResumenData> {
-    const base = `/${espacio.slug}/direccion`;
+    const base = `/${espacio.slug}/${esSecretaria ? 'secretaria' : 'direccion'}`;
     const hoy = todayIso();
     return forkJoin({
       perfil: this.perfil(),
       datos: this.horarios.getScheduleData(espacio.id),
-      marcaciones: this.marcacion.getEntriesBetween(
-        espacio.id,
-        addDays(hoy, -14),
-        hoy,
-      ),
+      marcaciones: esSecretaria
+        ? of([] as Marcacion[])
+        : this.marcacion.getEntriesBetween(espacio.id, addDays(hoy, -14), hoy),
       registros: this.asistencia.getRecordsBetween(
         espacio.id,
         addDays(hoy, -21),
@@ -597,7 +601,7 @@ export class SchoolSummaryService {
           const nombreDocente = (id: number) =>
             datos.docentes.find((x) => x.id === id)?.nombre ?? '';
           const alertas: ItemProximo[] = [
-            ...(sinMarcar.length
+            ...(sinMarcar.length && !esSecretaria
               ? [
                   {
                     titulo: `${sinMarcar.length} ${sinMarcar.length === 1 ? 'docente sin marcar' : 'docentes sin marcar'}`,
@@ -653,7 +657,7 @@ export class SchoolSummaryService {
                   },
                 ]
               : []),
-            ...terminadosSinCerrar.map((p) => ({
+            ...(esSecretaria ? [] : terminadosSinCerrar).map((p) => ({
               titulo: `${p.nombre} sin cerrar`,
               icono: faCalendarDays,
               horario: `Terminó el ${formatShortDate(p.fin)}`,
@@ -701,19 +705,23 @@ export class SchoolSummaryService {
               ];
             });
 
-          const semana = semanaDelPersonal(marcaciones, (fecha) =>
-            this.marcacion
-              .getExpectedTeachers(espacio.id, fecha)
-              .map((e) => e.docenteId),
-          );
+          const semana = esSecretaria
+            ? semanaDelColegio(registros)
+            : semanaDelPersonal(marcaciones, (fecha) =>
+                this.marcacion
+                  .getExpectedTeachers(espacio.id, fecha)
+                  .map((e) => e.docenteId),
+              );
+          const notasCargadas = {
+            hechos: delPeriodo.reduce((n, p) => n + (p?.notas ?? 0), 0),
+            total: delPeriodo.reduce((n, p) => n + (p?.esperadas ?? 0), 0),
+          };
           return {
             saludo: saludoSegunHora(perfil.nombre),
-            subtitulo: `Así está ${espacio.nombre} hoy.`,
-            accion: {
-              label: 'Ver reportes',
-              icono: faChartLine,
-              link: `${base}/reportes`,
-            },
+            subtitulo: esSecretaria ? `Esto es lo que hay que atender hoy en ${espacio.nombre}.` : `Así está ${espacio.nombre} hoy.`,
+            accion: esSecretaria
+              ? { label: 'Registrar estudiante', icono: faUserPlus, link: `${base}/personas/estudiantes` }
+              : { label: 'Ver reportes', icono: faChartLine, link: `${base}/reportes` },
             progreso: [
               {
                 titulo: `Asistencia · ${formatShortDate(fechaAsis)}`,
@@ -723,14 +731,23 @@ export class SchoolSummaryService {
                 total: porEstudiante.size,
                 unidad: 'estudiantes asistieron',
               },
-              {
-                titulo: 'Docentes que marcaron',
-                icono: faQrcode,
-                tono: 'azul',
-                actual: esperados.length - sinMarcar.length,
-                total: esperados.length,
-                unidad: 'docentes',
-              },
+              esSecretaria
+                ? {
+                    titulo: 'Notas del periodo',
+                    icono: faClipboardCheck,
+                    tono: 'azul' as const,
+                    actual: notasCargadas.hechos,
+                    total: notasCargadas.total,
+                    unidad: 'notas cargadas',
+                  }
+                : {
+                    titulo: 'Docentes que marcaron',
+                    icono: faQrcode,
+                    tono: 'azul' as const,
+                    actual: esperados.length - sinMarcar.length,
+                    total: esperados.length,
+                    unidad: 'docentes',
+                  },
               ...(periodo
                 ? [
                     {
@@ -749,7 +766,7 @@ export class SchoolSummaryService {
             ],
             horario: schoolWeekSchedule(datos, dayOfWeek(hoy)),
             proximos: {
-              titulo: 'Alertas',
+              titulo: esSecretaria ? 'Para atender' : 'Alertas',
               verTodo: `${base}/reportes`,
               items: alertas.slice(0, 4),
             },
@@ -762,11 +779,11 @@ export class SchoolSummaryService {
             perfil: {
               nombre: `${perfil.nombre} ${perfil.primerApellido}`,
               organizacion: espacio.nombre,
-              insignia: 'Dirección',
+              insignia: esSecretaria ? 'Secretaría' : 'Dirección',
               avance: avanceDe([
                 {
-                  hechos: delPeriodo.reduce((n, p) => n + (p?.notas ?? 0), 0),
-                  total: delPeriodo.reduce((n, p) => n + (p?.esperadas ?? 0), 0),
+                  hechos: notasCargadas.hechos,
+                  total: notasCargadas.total,
                   texto: (h, t) => `El colegio lleva ${h} de ${t} notas del periodo cargadas`,
                 },
               ]),
@@ -1039,6 +1056,22 @@ function semanaDeMarcaciones(
 }
 
 // Puntualidad del personal en los últimos 5 días hábiles
+// The secretary's week: on which school days attendance was taken in the school
+function semanaDelColegio(registros: RegistroAsistencia[]): Semana {
+  const hoy = todayIso();
+  const tomadas = new Set(registros.map((r) => r.fecha));
+  let dias = 0;
+  const semana: DiaSemana[] = ultimosDiasHabiles().map((fecha) => {
+    const etiqueta = ETIQUETAS[dayOfWeek(fecha) - 1];
+    if (fecha === hoy) return { etiqueta, estado: tomadas.has(fecha) ? 'ok' : 'hoy' };
+    if (!tomadas.has(fecha)) return { etiqueta, estado: 'pendiente' };
+    dias++;
+    return { etiqueta, estado: 'ok' };
+  });
+  if (tomadas.has(hoy)) dias++;
+  return { valor: dias, texto: dias === 1 ? ' día con asistencia tomada esta semana' : ' días con asistencia tomada esta semana', dias: semana };
+}
+
 function semanaDelPersonal(
   marcaciones: Marcacion[],
   esperados: (fecha: string) => number[],

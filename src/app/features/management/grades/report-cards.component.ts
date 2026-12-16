@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
@@ -123,8 +123,14 @@ export class ReportCardsComponent {
   });
   private readonly ordenados = computed(() => [...this.paralelos.value()].sort(compararParalelos));
 
+  // ?paralelo=&estudiante= (from Personas → Estudiantes, «Ver notas»): opens that student's report card
+  readonly paralelo = input<string>();
+  readonly estudiante = input<string>();
+
   // Por defecto, el primer paralelo de secundaria (o el primero que haya)
-  readonly paraleloId = linkedSignal(() => (this.ordenados().find((p) => p.nivel === 'secundaria') ?? this.ordenados()[0])?.id ?? 0);
+  readonly paraleloId = linkedSignal(
+    () => Number(this.paralelo()) || ((this.ordenados().find((p) => p.nivel === 'secundaria') ?? this.ordenados()[0])?.id ?? 0),
+  );
   readonly curso = computed(() => {
     const p = this.paralelos.value().find((x) => x.id === this.paraleloId());
     return p ? paraleloLabel(p) : '';
@@ -148,10 +154,7 @@ export class ReportCardsComponent {
   });
 
   readonly busqueda = signal('');
-  readonly elegidoId = linkedSignal(() => {
-    this.paraleloId();
-    return 0;
-  });
+  readonly elegidoId = linkedSignal(() => (this.paraleloId() === Number(this.paralelo()) ? Number(this.estudiante()) || 0 : 0));
   readonly elegido = computed(() => this.datos.value()?.estudiantes.find((e) => e.id === this.elegidoId()) ?? null);
 
   // Same rule as the report card: each subject's annual grade is the average of its periods

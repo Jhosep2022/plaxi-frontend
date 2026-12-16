@@ -1,4 +1,6 @@
 export type Publico = 'padres' | 'estudiantes' | 'docentes';
+// Why someone received it: an audience, or the staff (direction and secretary) on announcements to the whole school
+export type ComoRecibe = Publico | 'direccion' | 'secretaria';
 export type CategoriaComunicado = 'general' | 'academico' | 'evento' | 'administrativo';
 
 export const PUBLICOS: { id: Publico; label: string }[] = [

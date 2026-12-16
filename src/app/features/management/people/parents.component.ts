@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { AvatarComponent } from '../../../shared/ui/avatar.component';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -171,6 +171,14 @@ export class ParentsComponent {
 
   readonly busqueda = signal('');
   readonly curso = signal('todos');
+
+  // ?padre= (from a student's row in Personas → Estudiantes): shows that parent, highlighted
+  readonly padre = input<string>();
+  readonly resaltado = computed(() => Number(this.padre()) || 0);
+  private readonly mostrarPadre = effect(() => {
+    const elegido = this.padres.value().find((p) => p.id === this.resaltado());
+    if (elegido) untracked(() => this.busqueda.set(elegido.nombre));
+  });
 
   readonly conteo = computed(() => {
     const conTutor = new Set(this.vinculos.value().map((v) => v.estudianteId));

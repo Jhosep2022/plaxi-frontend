@@ -164,6 +164,49 @@
   cursor: pointer;
 }
 
+.niveles {
+  display: grid;
+  gap: 8px;
+}
+
+.nivel {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.nivel.con-elegidos {
+  border-color: var(--lime-green);
+}
+
+.nivel-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nivel-todo {
+  margin: 0;
+}
+
+.nivel-abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.nivel .opciones {
+  margin-top: 8px;
+}
+
 .opcion.activa {
   border-color: var(--lime-green);
   background: var(--lime-soft);
@@ -239,4 +282,16 @@
 
 .pendientes small {
   color: var(--muted);
+}
+
+.buscar-pendiente {
+  width: 100%;
+  margin: 0 0 8px;
+}
+
+.ver-mas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0 4px;
 }

@@ -184,3 +184,101 @@ ul {
 .archivo {
   padding-top: 8px;
 }
+
+/* Backing of a leave request: a drop area, and the chosen file with a button to remove it */
+.respaldo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.respaldo-zona,
+.respaldo-elegido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.respaldo-zona {
+  border: 1.5px dashed var(--line);
+  background: var(--page-bg);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.respaldo-zona:hover,
+.respaldo-input:focus-visible + .respaldo-zona {
+  border-color: var(--lime-green);
+  background: var(--lime-soft);
+}
+
+.respaldo-elegido {
+  border: 1px solid var(--lime-green);
+  background: var(--lime-soft);
+}
+
+.respaldo-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--dark-blue);
+}
+
+.respaldo-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.respaldo-datos strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.respaldo-datos small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.respaldo-quitar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.respaldo-quitar:hover {
+  background: #fff;
+  color: #b42318;
+}
+
+.respaldo-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lime-strong);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  justify-self: start;
+}

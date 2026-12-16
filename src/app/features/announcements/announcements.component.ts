@@ -11,15 +11,20 @@ import { SentComponent } from './sent.component';
   imports: [PageHeaderComponent, InboxComponent, SentComponent],
   template: `
     <app-page-header [miga]="role === 'direccion' ? 'Comunicación' : 'Seguimiento'" titulo="Comunicados" [descripcion]="description">
-      @if (role === 'docente') {
+      @if (role === 'docente' || role === 'direccion') {
         <div class="ui-tabs" role="tablist">
-          <button type="button" role="tab" class="ui-tab" [class.activa]="selectedTab() === 'recibidos'" (click)="selectedTab.set('recibidos')">Recibidos</button>
-          <button type="button" role="tab" class="ui-tab" [class.activa]="selectedTab() === 'enviados'" (click)="selectedTab.set('enviados')">Enviados</button>
+          @if (role === 'direccion') {
+            <button type="button" role="tab" class="ui-tab" [class.activa]="selectedTab() === 'enviados'" (click)="selectedTab.set('enviados')">Todos</button>
+            <button type="button" role="tab" class="ui-tab" [class.activa]="selectedTab() === 'recibidos'" (click)="selectedTab.set('recibidos')">Recibidos</button>
+          } @else {
+            <button type="button" role="tab" class="ui-tab" [class.activa]="selectedTab() === 'recibidos'" (click)="selectedTab.set('recibidos')">Recibidos</button>
+            <button type="button" role="tab" class="ui-tab" [class.activa]="selectedTab() === 'enviados'" (click)="selectedTab.set('enviados')">Enviados</button>
+          }
         </div>
       }
     </app-page-header>
 
-    @if (role === 'direccion' || (role === 'docente' && selectedTab() === 'enviados')) {
+    @if (role !== 'padre' && role !== 'estudiante' && selectedTab() === 'enviados') {
       <app-sent-announcements [esDireccion]="role === 'direccion'" />
     } @else {
       <app-announcements-inbox [abrirId]="c()" />
@@ -32,7 +37,15 @@ export class AnnouncementsComponent {
   // La secretaría envía y ve comunicados como la dirección
   private readonly activo = inject(SessionService).activeRole();
   readonly role = this.activo === 'secretaria' ? 'direccion' : this.activo;
-  readonly selectedTab = signal<'recibidos' | 'enviados'>('recibidos');
+  // Direction and secretary start on all the school's announcements; a shared or notice link (?c=) opens their inbox.
+  // They also receive what goes to the whole school (Recibidos), so they read and confirm it like everyone else.
+  readonly selectedTab = signal<'recibidos' | 'enviados'>(this.role === 'direccion' ? 'enviados' : 'recibidos');
+
+  constructor() {
+    queueMicrotask(() => {
+      if (this.c()) this.selectedTab.set('recibidos');
+    });
+  }
 
   readonly description = {
     direccion: 'Envía avisos a padres, estudiantes y docentes, y revisa quién los leyó.',

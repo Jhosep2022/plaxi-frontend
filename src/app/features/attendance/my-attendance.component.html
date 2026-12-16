@@ -167,10 +167,10 @@
                     }}</span>
                   </div>
                   <span>{{ l.motivo }}</span>
-                  @if (l.archivo) {
-                    <small
-                      ><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</small
-                    >
+                  @if (l.archivoId) {
+                    <button type="button" class="respaldo-ver" (click)="verRespaldo(l.archivoId)"><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</button>
+                  } @else if (l.archivo) {
+                    <small><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</small>
                   }
                   @if (l.respuesta) {
                     <small class="respuesta"
@@ -250,19 +250,24 @@
         }
       </div>
       <div class="ui-campo">
-        <label for="lic-archivo"
-          >Respaldo
-          <span class="ui-ayuda"
-            >(opcional: certificado médico, carta…)</span
-          ></label
-        >
-        <input
-          id="lic-archivo"
-          type="file"
-          class="ui-input archivo"
-          accept=".pdf,.jpg,.jpeg,.png"
-          (change)="elegirArchivo($event)"
-        />
+        <span class="ui-etiqueta" id="lic-archivo-etiqueta">Respaldo <span class="ui-ayuda">(opcional)</span></span>
+        <input #inputArchivo id="lic-archivo" type="file" class="respaldo-input" accept=".pdf,.jpg,.jpeg,.png,.webp"
+          aria-labelledby="lic-archivo-etiqueta" (change)="elegirArchivo($event)" />
+        @if (archivo(); as elegido) {
+          <div class="respaldo-elegido">
+            <span class="respaldo-icono"><fa-icon [icon]="faFileMedical" /></span>
+            <span class="respaldo-datos"><strong>{{ elegido.name }}</strong><small>{{ tamano(elegido.size) }} · se sube al enviar</small></span>
+            <button type="button" class="respaldo-quitar" (click)="quitarArchivo()" [attr.aria-label]="'Quitar ' + elegido.name">
+              <fa-icon [icon]="faXmark" />
+            </button>
+          </div>
+        } @else {
+          <label for="lic-archivo" class="respaldo-zona">
+            <span class="respaldo-icono"><fa-icon [icon]="faPaperclip" /></span>
+            <span class="respaldo-datos"><strong>Adjuntar certificado o carta</strong><small>PDF o foto, hasta 5 MB</small></span>
+          </label>
+        }
+        @if (errorArchivo()) { <span class="ui-error" role="alert">{{ errorArchivo() }}</span> }
       </div>
     </form>
     <ng-container pie>

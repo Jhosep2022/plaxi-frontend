@@ -74,6 +74,8 @@ export class TimeTrackingComponent {
   readonly modoDemo = false;
   readonly estadoLabel = ESTADO_MARCACION_LABEL;
   readonly distanciaLabel = distanciaLabel;
+  // Phones locate with GPS; a computer, by its Wi-Fi or internet connection
+  readonly esCelular = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   readonly faQrcode = faQrcode;
   readonly faLocationDot = faLocationDot;
   readonly faCamera = faCamera;

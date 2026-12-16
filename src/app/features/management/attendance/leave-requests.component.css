@@ -51,6 +51,36 @@
   color: var(--muted);
 }
 
+.archivo-abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page-bg);
+  color: var(--dark-blue);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.archivo-abrir span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archivo-abrir strong {
+  color: var(--lime-strong);
+}
+
+.archivo-abrir:hover {
+  border-color: var(--lime-green);
+}
+
 .respuesta {
   margin: 0;
   font-size: 13px;

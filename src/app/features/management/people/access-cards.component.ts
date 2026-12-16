@@ -106,8 +106,10 @@ const ESTADOS: Record<Exclude<AccessCard['estado'], 'pendiente'>, string> = {
     }
   `,
   styles: `
-    .tarjetas-elegir { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 320px) max-content; gap: 12px 16px; align-items: end; margin-bottom: 16px; }
-    .tarjetas-elegir .ui-ayuda { grid-column: 1 / -1; margin: 0; }
+    /* The help text spans every column: contain keeps its long line from widening the button's column and
+       squeezing Nivel and Paralelo to nothing */
+    .tarjetas-elegir { display: grid; grid-template-columns: minmax(180px, 220px) minmax(220px, 320px) max-content; justify-content: start; gap: 12px 16px; align-items: end; margin-bottom: 16px; }
+    .tarjetas-elegir .ui-ayuda { grid-column: 1 / -1; margin: 0; contain: inline-size; }
     .tarjetas-resumen { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .tarjetas-sin { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
     .hoja-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; margin-top: 16px; }

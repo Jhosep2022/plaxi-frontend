@@ -83,7 +83,7 @@
         </thead>
         <tbody>
           @for (p of visibles(); track p.id) {
-            <tr>
+            <tr [class.resaltado]="p.id === resaltado()">
               <td>
                 <div class="persona">
                   <app-avatar [avatar]="p.avatar" [name]="p.nombre" [size]="36" />

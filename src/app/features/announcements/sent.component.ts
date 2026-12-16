@@ -1,13 +1,13 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { firstValueFrom, forkJoin, of } from 'rxjs';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { debounceTime, firstValueFrom, forkJoin, of } from 'rxjs';
 import { FormField, form, maxLength, minLength, required, submit } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Tooltip } from 'primeng/tooltip';
-import { faBullhorn, faCalendarDays, faExclamation, faEye, faHandshake, faPaperPlane, faPlus, faTrash, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faBullhorn, faCalendarDays, faChevronDown, faChevronUp, faExclamation, faEye, faHandshake, faPaperPlane, faPlus, faTrash, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { SessionService } from '../../core/auth/session.service';
-import { compararParalelos, paraleloLabel } from '../../core/models/academics.model';
+import { NIVELES, TURNOS, compararParalelos, paraleloLabel, type Paralelo } from '../../core/models/academics.model';
 import { CATEGORIAS_COMUNICADO, CategoriaComunicado, Comunicado, PUBLICOS, Publico } from '../../core/models/announcements.model';
 import { formatLongDate, formatShortDate, todayIso } from '../../core/utils/attendance';
 import { calculatePercentage } from '../../core/utils/reports';
@@ -54,6 +54,8 @@ export class SentComponent {
   readonly faPlus = faPlus;
   readonly faTrash = faTrash;
   readonly faUsers = faUsers;
+  readonly faChevronDown = faChevronDown;
+  readonly faChevronUp = faChevronUp;
   readonly faWhatsapp = faWhatsapp;
   readonly faExclamation = faExclamation;
   readonly faHandshake = faHandshake;
@@ -91,6 +93,20 @@ export class SentComponent {
     const propios = new Set(c.asignaciones.filter((a) => fichas.has(a.docenteId)).map((a) => a.paraleloId));
     return [...c.paralelos].filter((p) => this.esDireccion() || propios.has(p.id)).sort(compararParalelos);
   });
+  // The courses by level (Inicial, Primaria, Secundaria): "3ro A" exists in both primaria and secundaria.
+  // When a level has more than one shift, each course says its shift too.
+  readonly cursosPorNivel = computed(() =>
+    NIVELES.map((nivel) => {
+      const cursos = this.cursosDisponibles().filter((p) => p.nivel === nivel.id);
+      const variosTurnos = new Set(cursos.map((p) => p.turno)).size > 1;
+      return {
+        id: nivel.id,
+        label: nivel.label,
+        cursos: cursos.map((p) => ({ id: p.id, label: variosTurnos ? `${paraleloLabel(p)} · ${turnoLabel(p)}` : paraleloLabel(p) })),
+      };
+    }).filter((n) => n.cursos.length),
+  );
+  readonly nivelesAbiertos = signal<string[]>([]);
   readonly publicos = computed(() => PUBLICOS.filter((p) => this.esDireccion() || p.id !== 'docentes'));
 
   cursosLabel(c: Comunicado): string {
@@ -114,12 +130,16 @@ export class SentComponent {
   });
 
   private readonly cursosElegidos = computed(() => (this.esDireccion() && this.todoElColegio() ? [] : this.paraleloIds()));
-  // Asked to the API, which counts the real recipients (only people with an account)
+  // Asked to the API, which counts the real recipients (only people with an account). It waits until the
+  // choices stop changing for a moment: ticking several courses in a row no longer fires one request per click.
+  private readonly pedidoConteo = computed(() =>
+    this.redactando() && this.publico().length && ((this.esDireccion() && this.todoElColegio()) || this.paraleloIds().length)
+      ? { rol: this.rol(), publico: this.publico(), cursos: this.cursosElegidos() }
+      : null,
+  );
+  private readonly pedidoConteoEstable = toSignal(toObservable(this.pedidoConteo).pipe(debounceTime(300)), { initialValue: null });
   private readonly conteo = rxResource({
-    params: () =>
-      this.redactando() && this.publico().length && ((this.esDireccion() && this.todoElColegio()) || this.paraleloIds().length)
-        ? { rol: this.rol(), publico: this.publico(), cursos: this.cursosElegidos() }
-        : null,
+    params: () => this.pedidoConteoEstable(),
     stream: ({ params }) => (params ? this.servicio.contar(params.rol, params.publico, params.cursos) : of(0)),
     defaultValue: 0,
   });
@@ -140,6 +160,21 @@ export class SentComponent {
 
   alternarCurso(id: number, activo: boolean): void {
     this.paraleloIds.update((ids) => (activo ? [...ids, id] : ids.filter((x) => x !== id)));
+  }
+
+  elegidosDe(cursos: { id: number }[]): number {
+    const elegidos = this.paraleloIds();
+    return cursos.filter((c) => elegidos.includes(c.id)).length;
+  }
+
+  // Ticks or unticks every course of a level at once
+  alternarNivel(cursos: { id: number }[], activo: boolean): void {
+    const ids = cursos.map((c) => c.id);
+    this.paraleloIds.update((actuales) => (activo ? [...new Set([...actuales, ...ids])] : actuales.filter((x) => !ids.includes(x))));
+  }
+
+  alternarAbierto(nivel: string): void {
+    this.nivelesAbiertos.update((abiertos) => (abiertos.includes(nivel) ? abiertos.filter((n) => n !== nivel) : [...abiertos, nivel]));
   }
 
   enviar(): void {
@@ -165,6 +200,15 @@ export class SentComponent {
     stream: ({ params }) => (params ? this.servicio.pendientes(params) : of([])),
     defaultValue: [],
   });
+  // The list shows 50 at a time; opening another announcement starts again from the top
+  readonly verHasta = linkedSignal({ source: this.detalle, computation: () => 50 });
+  readonly buscarPendiente = linkedSignal({ source: this.detalle, computation: () => '' });
+  readonly pendientesFiltrados = computed(() => {
+    const texto = this.buscarPendiente().trim().toLowerCase();
+    return texto ? this.pendientes.value().filter((p) => p.nombre.toLowerCase().includes(texto)) : this.pendientes.value();
+  });
+  readonly pendientesVisibles = computed(() => this.pendientesFiltrados().slice(0, this.verHasta()));
+  readonly min = Math.min;
 
   puedeEliminar(c: Comunicado): boolean {
     return this.esDireccion() || c.autorId === this.usuarioId;
@@ -185,3 +229,5 @@ export class SentComponent {
   readonly hoy = todayIso();
 
 }
+
+const turnoLabel = (p: Paralelo): string => TURNOS.find((t) => t.id === p.turno)?.label ?? '';

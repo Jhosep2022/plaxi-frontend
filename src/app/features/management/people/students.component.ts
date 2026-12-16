@@ -19,6 +19,7 @@ import {
   faChild,
   faMagnifyingGlass,
   faPen,
+  faStar,
   faPlus,
   faUserClock,
   faUserGraduate,
@@ -94,6 +95,7 @@ export class StudentsComponent {
   readonly faChild = faChild;
   readonly faMagnifyingGlass = faMagnifyingGlass;
   readonly faPen = faPen;
+  readonly faStar = faStar;
   readonly faPlus = faPlus;
   readonly faUserClock = faUserClock;
   readonly faUserGraduate = faUserGraduate;
@@ -138,13 +140,13 @@ export class StudentsComponent {
     return this.cursos().filter((group) => level === 'todos' || group.nivel === level);
   });
 
-  // Padres / tutores de cada estudiante: "Rosa Quispe (Madre)"
+  // Padres / tutores de cada estudiante: "Rosa Quispe (Madre)", each one a link to their record
   readonly tutoresDe = computed(() => {
     const nombres = new Map(this.padres.value().map((p) => [p.id, p.nombre]));
-    const mapa = new Map<number, string[]>();
+    const mapa = new Map<number, { padreId: number; etiqueta: string }[]>();
     for (const v of this.vinculos.value()) {
       const etiqueta = `${nombres.get(v.padreId) ?? '—'} (${PARENTESCOS.find((p) => p.id === v.parentesco)?.label})`;
-      mapa.set(v.estudianteId, [...(mapa.get(v.estudianteId) ?? []), etiqueta]);
+      mapa.set(v.estudianteId, [...(mapa.get(v.estudianteId) ?? []), { padreId: v.padreId, etiqueta }]);
     }
     return mapa;
   });

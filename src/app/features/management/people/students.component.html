@@ -127,7 +127,11 @@
               </td>
               <td>
                 @if (tutoresDe().get(e.id); as tutores) {
-                  <span class="secundario">{{ tutores.join(", ") }}</span>
+                  <span class="tutores">
+                    @for (t of tutores; track t.padreId) {
+                      <a class="tutor-enlace" routerLink="../padres" [queryParams]="{ padre: t.padreId }" pTooltip="Ver su ficha en Padres y tutores" tooltipPosition="top">{{ t.etiqueta }}</a>
+                    }
+                  </span>
                 } @else {
                   <span class="ui-badge alerta">Sin tutor registrado</span>
                 }
@@ -141,6 +145,12 @@
               </td>
               <td>
                 <div class="acciones">
+                  @if (e.paraleloId) {
+                    <a class="ui-btn ui-btn--icono" routerLink="../../calificaciones/boletines" [queryParams]="{ paralelo: e.paraleloId, estudiante: e.id }"
+                      [attr.aria-label]="'Ver las notas de ' + e.nombre" pTooltip="Ver sus notas (boletín)" tooltipPosition="top">
+                      <fa-icon [icon]="faStar" />
+                    </a>
+                  }
                   <button
                     type="button"
                     class="ui-btn ui-btn--icono"

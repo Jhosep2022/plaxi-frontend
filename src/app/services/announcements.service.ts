@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { SessionService } from '../core/auth/session.service';
-import type { CategoriaComunicado, Comunicado, Lectura, Publico } from '../core/models/announcements.model';
+import type { CategoriaComunicado, ComoRecibe, Comunicado, Lectura, Publico } from '../core/models/announcements.model';
 
 export interface ComunicadoRecibido {
   comunicado: Comunicado;
@@ -42,10 +42,10 @@ interface ApiLectura {
 interface ApiPendiente {
   usuarioId: number;
   nombre: string;
-  como: Publico;
+  como: ComoRecibe;
 }
 
-const TIPO: Record<Publico, string> = { padres: 'Padre / tutor', estudiantes: 'Estudiante', docentes: 'Docente' };
+const TIPO: Record<ComoRecibe, string> = { padres: 'Padre / tutor', estudiantes: 'Estudiante', docentes: 'Docente', direccion: 'Dirección', secretaria: 'Secretaría' };
 
 // Announcements of the direction and the teachers, with their reach and read confirmations (API).
 // `rol` says with which role the person writes or looks: someone can be in the direction and teach too.
