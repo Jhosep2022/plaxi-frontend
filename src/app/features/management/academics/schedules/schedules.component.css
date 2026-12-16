@@ -329,3 +329,52 @@ h2 {
   font-size: 11px;
   font-weight: normal;
 }
+
+/* Automatic timetable: buttons and the effect of the classes that just arrived */
+.acciones-horario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cabecera-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.armar {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.clase.recien {
+  animation: llega 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation-delay: var(--retraso, 0ms);
+}
+
+@keyframes llega {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(8px);
+    box-shadow: 0 0 0 0 rgba(188, 207, 78, 0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+    box-shadow: 0 0 0 6px rgba(188, 207, 78, 0.35);
+  }
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 0 rgba(188, 207, 78, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clase.recien {
+    animation: none;
+  }
+}

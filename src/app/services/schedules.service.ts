@@ -72,6 +72,11 @@ export class SchedulesService {
       })
       .pipe(map((saved) => toClass(saved, entry.espacioId, entry.gestionId)));
   }
+  // Fills the empty periods of these class groups (none = all of them); the API avoids teacher and room conflicts
+  autoSchedule(paraleloIds: number[]): Observable<HorarioAutomatico> {
+    return this.api.http.post<HorarioAutomatico>(this.api.url('horario/automatico'), { paraleloIds });
+  }
+
   deleteClass(id: number): Observable<void> {
     return this.api.http.delete<void>(this.api.url(`horario/clases/${id}`));
   }
@@ -230,4 +235,11 @@ function workdayBody(workday: ConfigJornada) {
     dias: workday.dias,
     turnos: workday.turnos,
   };
+}
+
+export interface HorarioAutomatico {
+  creadas: number;
+  paralelos: number;
+  clases: { id: number; paraleloId: number; dia: number; bloque: number }[];
+  faltantes: { paralelo: string; materia: string; faltan: number }[];
 }

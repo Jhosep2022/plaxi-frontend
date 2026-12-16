@@ -5,11 +5,17 @@
     titulo="Horarios"
     descripcion="Arma la semana de cada paralelo. El sistema avisa si un docente o un aula ya están ocupados a esa hora en otro paralelo."
   >
-    <a
-      class="ui-btn ui-btn--secundario"
-      [routerLink]="session.roleRoute('institucion', 'jornada')"
-      ><fa-icon [icon]="faGear" /> Configurar jornada</a
-    >
+    <div class="acciones-horario">
+      <button type="button" class="ui-btn ui-btn--secundario" [disabled]="!!armando()" (click)="armarTodos()"
+        pTooltip="Llena los periodos vacíos de todos los paralelos con sus materias, sin choques de docente ni de aula. Lo que ya pusiste se queda." tooltipPosition="bottom">
+        <fa-icon [icon]="faWandMagicSparkles" [animation]="armando() === 'todos' ? 'spin' : undefined" /> {{ armando() === 'todos' ? 'Armando horarios…' : 'Asignar todos' }}
+      </button>
+      <a
+        class="ui-btn ui-btn--secundario"
+        [routerLink]="session.roleRoute('institucion', 'jornada')"
+        ><fa-icon [icon]="faGear" /> Configurar jornada</a
+      >
+    </div>
   </app-page-header>
 
   @if (!gestion.isLoading() && !gestion.value()) {
@@ -146,10 +152,18 @@
                   }
                 </div>
               </div>
-              <span class="ui-badge tono-lima"
-                >{{ celdas().size }} de {{ periodosPorSemana() }} periodos
-                ocupados</span
-              >
+              <div class="cabecera-acciones">
+                <span class="ui-badge tono-lima"
+                  >{{ celdas().size }} de {{ periodosPorSemana() }} periodos
+                  ocupados</span
+                >
+                @if (celdas().size < periodosPorSemana()) {
+                  <button type="button" class="ui-btn armar" [disabled]="!!armando()" (click)="armar(p.id)"
+                    pTooltip="Llena los periodos vacíos de este paralelo con sus materias, sin choques de docente ni de aula." tooltipPosition="bottom">
+                    <fa-icon [icon]="faWandMagicSparkles" [animation]="armando() === p.id ? 'spin' : undefined" /> {{ armando() === p.id ? 'Armando…' : 'Asignar automáticamente' }}
+                  </button>
+                }
+              </div>
             </header>
 
             @if (bloques().length === 0) {
@@ -203,7 +217,8 @@
                                 <button
                                   type="button"
                                   class="clase"
-                                  [class]="'tono-' + (m?.tono ?? 'azul')"
+                                  [class]="'tono-' + (m?.tono ?? 'azul') + (recienArmadas().has(clase.id) ? ' recien' : '')"
+                                  [style.--retraso]="(d.id * 3 + b.indice) * 45 + 'ms'"
                                   (click)="abrirCelda(d.id, b)"
                                   [attr.aria-label]="
                                     (m?.nombre ?? 'Clase') +

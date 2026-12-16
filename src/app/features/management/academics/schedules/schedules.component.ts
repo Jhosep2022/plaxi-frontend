@@ -1,3 +1,4 @@
+import { Tooltip } from 'primeng/tooltip';
 import { ApiLoadStateComponent } from '../../../../shared/ui/api-load-state.component';
 import {
   Component,
@@ -14,6 +15,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
   faCalendarDays,
   faGear,
+  faWandMagicSparkles,
   faMugHot,
   faPlus,
   faTriangleExclamation,
@@ -75,6 +77,7 @@ interface CeldaEditada {
     DrawerComponent,
     EmptyStateComponent,
     WeeklyScheduleComponent,
+    Tooltip,
   ],
   templateUrl: './schedules.component.html',
   styleUrls: ['./schedules.component.css'],
@@ -91,6 +94,7 @@ export class SchedulesComponent {
   readonly formatDuration = formatDuration;
   readonly faPlus = faPlus;
   readonly faGear = faGear;
+  readonly faWandMagicSparkles = faWandMagicSparkles;
   readonly faMugHot = faMugHot;
   readonly faCalendarDays = faCalendarDays;
   readonly faTriangleExclamation = faTriangleExclamation;
@@ -301,6 +305,45 @@ export class SchedulesComponent {
   irAParalelo(item: ItemVista): void {
     this.seleccionadoId.set(item.paraleloId);
     this.vista.set('paralelo');
+  }
+
+  // ---------- Armado automático ----------
+  // The class group being filled ('todos': every class group); the new classes appear with an effect
+  readonly armando = signal<number | 'todos' | null>(null);
+  readonly recienArmadas = signal<Set<number>>(new Set());
+
+  armar(paraleloId: number): void {
+    void this.armarHorario([paraleloId], paraleloId);
+  }
+
+  armarTodos(): void {
+    if (!confirm('¿Asignar automáticamente los horarios de todos los paralelos? Solo se llenan los periodos vacíos: lo que ya pusiste se queda.')) return;
+    void this.armarHorario([], 'todos');
+  }
+
+  private async armarHorario(paraleloIds: number[], quien: number | 'todos'): Promise<void> {
+    this.armando.set(quien);
+    try {
+      const resultado = await firstValueFrom(this.horarios.autoSchedule(paraleloIds));
+      this.recienArmadas.set(new Set(resultado.clases.map((c) => c.id)));
+      this.clases.reload();
+      if (!resultado.creadas) this.avisos.success('No había periodos vacíos que llenar.');
+      else
+        this.avisos.success(
+          quien === 'todos'
+            ? `Listo: ${resultado.creadas} clases en ${resultado.paralelos} paralelos.`
+            : `Listo: ${resultado.creadas} clases en el horario.`,
+        );
+      if (resultado.faltantes.length) {
+        const lista = resultado.faltantes.slice(0, 3).map((f) => `${f.materia} (${f.paralelo}, faltan ${f.faltan})`).join('; ');
+        this.avisos.error(`No entró todo: ${lista}${resultado.faltantes.length > 3 ? '…' : ''}. Revisa docentes, aulas o la jornada.`);
+      }
+      setTimeout(() => this.recienArmadas.set(new Set()), 2500);
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    } finally {
+      this.armando.set(null);
+    }
   }
 
   // ---------- Edición de una celda ----------
