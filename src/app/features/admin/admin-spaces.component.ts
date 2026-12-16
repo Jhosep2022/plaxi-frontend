@@ -138,6 +138,17 @@ type StatusFilter = AdminSpaceStatus | '';
           <div class="botones"><button class="ui-btn" type="button" (click)="saveStatus()">Guardar estado</button></div>
         </section>
 
+        @if (isSchool()) {
+          <section class="bloque">
+            <h3>Tipo de colegio</h3>
+            <p>Privado y de convenio pueden usar Pensiones. Fiscal no muestra el módulo; los datos existentes se conservan.</p>
+            <app-select inputId="tipo-colegio-admin" [value]="newSchoolType()" (valueChange)="newSchoolType.set($any($event))" ariaLabel="Tipo de colegio">
+              <app-option [value]="'fiscal'" [label]="'Fiscal'" /><app-option [value]="'privado'" [label]="'Privado'" /><app-option [value]="'convenio'" [label]="'De convenio'" />
+            </app-select>
+            <div class="botones"><button class="ui-btn ui-btn--secundario" type="button" [disabled]="newSchoolType() === space.schoolType" (click)="saveSchoolType()">Guardar tipo</button></div>
+          </section>
+        }
+
         <section class="bloque" [hidden]="isSchool()">
           <h3>Plan</h3>
           <p>Gratis: hasta 10 estudiantes y 1 GB, para siempre. Pagado: 10 GB y sin tope de estudiantes.</p>
@@ -232,6 +243,7 @@ export class AdminSpacesComponent {
   protected readonly selectedId = signal<number | null>(null);
   protected readonly newStatus = signal<AdminSpaceStatus>('active');
   protected readonly newPlan = signal<AdminSpacePlan>('free');
+  protected readonly newSchoolType = signal<'fiscal' | 'privado' | 'convenio'>('fiscal');
   protected readonly planLabel = spacePlanLabel;
   protected readonly reason = signal('');
 
@@ -277,6 +289,7 @@ export class AdminSpacesComponent {
     this.selectedId.set(id);
     this.newStatus.set(space.status);
     this.newPlan.set(space.plan);
+    this.newSchoolType.set(space.schoolType ?? 'fiscal');
     this.reason.set('');
   }
 
@@ -300,6 +313,17 @@ export class AdminSpacesComponent {
     if (this.validate() && this.selectedId()) {
       try { await firstValueFrom(this.api.changeStatus(this.selectedId()!, this.newStatus(), this.reason())); this.spaces.reload(); this.notifications.success('Estado actualizado.'); }
       catch (error) { this.notifications.error(readApiError(error).message); }
+    }
+  }
+  async saveSchoolType(): Promise<void> {
+    if (!this.validate() || !this.selectedId()) return;
+    try {
+      await firstValueFrom(this.api.changeSchoolType(this.selectedId()!, this.newSchoolType(), this.reason()));
+      this.spaces.reload();
+      this.extra.reload();
+      this.notifications.success('Tipo de colegio actualizado.');
+    } catch (error) {
+      this.notifications.error(readApiError(error).message);
     }
   }
   async saveLimits(courses: number, students: number, storageGb: number): Promise<void> {

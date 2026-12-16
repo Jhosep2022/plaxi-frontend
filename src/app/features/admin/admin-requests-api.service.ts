@@ -40,6 +40,7 @@ export class AdminRequestsApiService {
   }
 
   createSchool(id: number, input: {
+    schoolType: 'fiscal' | 'privado' | 'convenio';
     name: string; slug: string; directorFirstName: string; directorLastName: string;
     directorEmail: string; academicYear: number; seats: number; amountBs: string;
     paidAt: string; periodFrom: string; periodTo: string; paymentReference: string;

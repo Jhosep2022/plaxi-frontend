@@ -16,3 +16,15 @@ describe('menú de la secretaría', () => {
     expect(rutas('direccion')).toContain('direccion/personas/secretaria');
   });
 });
+
+describe('pensions navigation', () => {
+  it('shows pensions to management of private and agreement schools only', () => {
+    const routes = (type: 'colegio' | 'academia', role: 'direccion' | 'secretaria' | 'padre' | 'docente' | 'estudiante', schoolType: 'fiscal' | 'privado' | 'convenio') =>
+      navegacion(type, role, schoolType).flatMap((module) => module.sections.flatMap((section) => section.items.map((entry) => entry.route)));
+    expect(routes('colegio', 'direccion', 'privado')).toContain('direccion/pensiones');
+    expect(routes('colegio', 'secretaria', 'convenio')).toContain('secretaria/pensiones');
+    for (const role of ['padre', 'docente', 'estudiante'] as const) expect(routes('colegio', role, 'privado').some((route) => route.endsWith('/pensiones'))).toBe(false);
+    expect(routes('colegio', 'direccion', 'fiscal')).not.toContain('direccion/pensiones');
+    expect(routes('academia', 'direccion', 'privado')).not.toContain('direccion/pensiones');
+  });
+});

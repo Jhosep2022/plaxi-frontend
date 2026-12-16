@@ -1,6 +1,7 @@
 // Un espacio es la organización dentro de la cual trabaja el usuario:
 // un colegio (institución completa) o la academia de un docente independiente.
 export type SpaceType = 'colegio' | 'academia';
+export type SchoolType = 'fiscal' | 'privado' | 'convenio';
 
 // Dos niveles de rol (igual que el backend):
 // - Rol: lo que la persona es dentro de un espacio. Puede tener varios en el mismo espacio.
@@ -50,6 +51,7 @@ export interface Space {
   slug: string; // identificador en la URL: /colegio-san-jose/...
   nombre: string;
   tipo: SpaceType;
+  tipoGestion?: SchoolType;
   escala: GradingScale;
 }
 

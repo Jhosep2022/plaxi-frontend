@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import type { RegistrationData } from '../models/auth.model';
 
 export interface ApiMembership {
-  espacio: { id: number; slug: string; nombre: string; tipo: 'colegio' | 'academia'; estado: string };
+  espacio: { id: number; slug: string; nombre: string; tipo: 'colegio' | 'academia'; tipoGestion: 'fiscal' | 'privado' | 'convenio'; estado: string };
   rol: 'direccion' | 'secretaria' | 'docente' | 'estudiante' | 'padre';
   desde: string;
   puedeSalir: boolean;

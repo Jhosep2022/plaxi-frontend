@@ -55,6 +55,10 @@ export class AdminSpacesApiService {
     return this.http.put(`${this.url}/${id}/status`, { status, reason });
   }
 
+  changeSchoolType(id: number, schoolType: 'fiscal' | 'privado' | 'convenio', reason: string) {
+    return this.http.put(`${this.url}/${id}/school-type`, { schoolType, reason });
+  }
+
   // Academies only: free plan (10 students, 1 GB) or paid plan (10 GB, no student limit)
   changePlan(id: number, plan: AdminSpacePlan, reason: string) {
     return this.http.put(`${this.url}/${id}/plan`, { plan, reason });

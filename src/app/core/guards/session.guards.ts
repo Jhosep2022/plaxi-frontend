@@ -55,6 +55,12 @@ export const spaceTypeGuard = (type: SpaceType): CanActivateFn => () => {
   return inject(SessionService).activeSpace()?.tipo === type || inject(Router).createUrlTree(['/no-autorizado']);
 };
 
+export const pensionsEnabledGuard: CanActivateFn = () => {
+  const space = inject(SessionService).activeSpace();
+  return (space?.tipo === 'colegio' && (space.tipoGestion === 'privado' || space.tipoGestion === 'convenio'))
+    || inject(Router).createUrlTree(['/no-autorizado']);
+};
+
 // Redirect the empty root and space routes.
 export const redirectHomeGuard: CanActivateFn = () => {
   const session = inject(SessionService);

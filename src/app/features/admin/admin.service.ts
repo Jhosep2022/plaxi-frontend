@@ -8,6 +8,7 @@ export interface AdminSpace {
   slug: string;
   name: string;
   type: 'school' | 'academy';
+  schoolType: 'fiscal' | 'privado' | 'convenio' | null;
   status: AdminSpaceStatus;
   plan: AdminSpacePlan;
   limits: { courses: number | null; students: number | null; storageGb: number }; // null = no limit

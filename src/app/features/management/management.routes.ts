@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { notSecretaryGuard } from '../../core/guards/session.guards';
+import { notSecretaryGuard, pensionsEnabledGuard } from '../../core/guards/session.guards';
 
 // /:espacio/direccion/... y /:espacio/secretaria/... (solo en colegios). La secretaría no entra a lo marcado con soloDireccion.
 const soloDireccion = { canActivate: [notSecretaryGuard] };
@@ -28,6 +28,9 @@ export default [
   // Asistencia
   { path: 'asistencia/estudiantes', title: 'Asistencia de estudiantes', loadComponent: () => import('./attendance/student-attendance.component').then((m) => m.StudentAttendanceComponent) },
   { path: 'asistencia/licencias', title: 'Licencias', loadComponent: () => import('./attendance/leave-requests.component').then((m) => m.LeaveRequestsComponent) },
+  // Staff permissions: the direction answers them (the secretary asks for her own in «Mis permisos»)
+  { ...soloDireccion, path: 'asistencia/permisos', title: 'Permisos del personal', loadComponent: () => import('./attendance/staff-leaves.component').then((m) => m.StaffLeavesComponent) },
+  { path: 'asistencia/mis-permisos', title: 'Mis permisos', loadComponent: () => import('../staff-leave/my-leaves.component').then((m) => m.MyLeavesComponent) },
   { ...soloDireccion, path: 'asistencia/personal', title: 'Asistencia del personal', loadComponent: () => import('./attendance/staff-attendance.component').then((m) => m.StaffAttendanceComponent) },
   { ...soloDireccion, path: 'asistencia/puntos-marcacion', title: 'Puntos de marcación', loadComponent: () => import('./attendance/time-clock-locations.component').then((m) => m.TimeClockLocationsComponent) },
 
@@ -45,6 +48,7 @@ export default [
   { path: 'comunicados', title: 'Comunicados', loadComponent: () => import('../announcements/announcements.component').then((m) => m.AnnouncementsComponent) },
   { ...soloDireccion, path: 'institucion', title: 'Datos de la institución', loadComponent: () => import('./institution/data/institution-details.component').then((m) => m.InstitutionDetailsComponent) },
   { ...soloDireccion, path: 'pagos', title: 'Pagos e historial', loadComponent: () => import('../payments/payments.component').then((m) => m.PaymentsComponent) },
+  { path: 'pensiones', canActivate: [pensionsEnabledGuard], title: 'Pensiones', loadComponent: () => import('./pensions/pensions.component').then((m) => m.PensionsComponent) },
   { path: 'institucion/jornada', title: 'Jornada escolar', loadComponent: () => import('./institution/workday/workday.component').then((m) => m.WorkdayComponent) },
   // A copy of all the school's data in one Excel (also during the 30 days of read-only after the contract)
   { ...soloDireccion, path: 'institucion/exportar', title: 'Exportar datos', loadComponent: () => import('./institution/export/export-data.component').then((m) => m.ExportDataComponent) },

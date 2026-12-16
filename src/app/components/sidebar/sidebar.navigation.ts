@@ -5,6 +5,7 @@ import {
   faBookOpen,
   faBullhorn,
   faCalendarDays,
+  faCalendarXmark,
   faChalkboard,
   faChalkboardTeacher,
   faChartLine,
@@ -12,18 +13,19 @@ import {
   faClipboardCheck,
   faClipboardList,
   faClock,
+  faCog,
   faDoorOpen,
   faFileExport,
   faFileSignature,
   faFolderOpen,
+  faForward,
   faHome,
   faLink,
   faListCheck,
-  faPeopleGroup,
   faPenToSquare,
+  faPeopleGroup,
   faPlus,
   faQrcode,
-  faForward,
   faSchool,
   faShieldHalved,
   faSitemap,
@@ -36,9 +38,8 @@ import {
   faUserPlus,
   faUsers,
   faVideo,
-  faCog,
 } from '@fortawesome/free-solid-svg-icons';
-import { SpaceRole, SpaceType } from '../../core/models/space.model';
+import { SpaceRole, SpaceType, SchoolType } from '../../core/models/space.model';
 
 export interface NavItem {
   label: string;
@@ -78,13 +79,18 @@ const CUENTA: NavModule = {
 };
 
 // Menú del sidebar según el tipo de espacio y el rol del usuario en él
-export function navegacion(tipo: SpaceType, rol: SpaceRole): NavModule[] {
+export function navegacion(tipo: SpaceType, rol: SpaceRole, schoolType: SchoolType = 'fiscal'): NavModule[] {
   const modulos = rol === 'docente'
     ? tipo === 'colegio' ? docenteColegio() : docenteAcademia()
     : rol === 'estudiante' ? estudiante(tipo)
     : rol === 'direccion' ? direccion()
     : rol === 'secretaria' ? secretaria()
     : padre();
+  if (tipo === 'colegio' && schoolType !== 'fiscal' && (rol === 'direccion' || rol === 'secretaria')) {
+    modulos.push({ id: 'pensiones', label: 'Pensiones', icon: faFileSignature, sections: [{ items: [
+      item('Pensiones', faFileSignature, `${rol}/pensiones`),
+    ] }] });
+  }
   return [...modulos, CUENTA];
 }
 
@@ -107,6 +113,7 @@ function docenteColegio(): NavModule[] {
         items: [
           item('Marcar entrada / salida', faQrcode, 'docente/marcacion', true),
           item('Mi historial', faListCheck, 'docente/marcacion/historial'),
+          item('Mis permisos', faCalendarXmark, 'docente/permisos'),
         ],
       }],
     },
@@ -185,7 +192,7 @@ function estudiante(tipo: SpaceType): NavModule[] {
 
 // La secretaría usa las pantallas de la dirección, sin lo que decide la dirección
 const SOLO_DIRECCION = new Set([
-  'academico/continuidad', 'personas/secretaria', 'asistencia/personal', 'asistencia/puntos-marcacion', 'calificaciones/escala',
+  'academico/continuidad', 'personas/secretaria', 'asistencia/permisos', 'asistencia/personal', 'asistencia/puntos-marcacion', 'calificaciones/escala',
   'calificaciones/periodos', 'reportes/puntualidad', 'institucion', 'institucion/horario-laboral', 'institucion/exportar', 'pagos',
 ]);
 function secretaria(): NavModule[] {
@@ -196,7 +203,9 @@ function secretaria(): NavModule[] {
         ...seccion,
         items: seccion.items
           .filter((i) => !SOLO_DIRECCION.has(i.route.replace(/^direccion\//, '')))
-          .map((i) => ({ ...i, label: i.label === 'Panel de dirección' ? 'Panel de secretaría' : i.label, route: i.route.replace(/^direccion\//, 'secretaria/') })),
+          .map((i) => ({ ...i, label: i.label === 'Panel de dirección' ? 'Panel de secretaría' : i.label, route: i.route.replace(/^direccion\//, 'secretaria/') }))
+          // The secretary asks for her own permissions (the direction answers them)
+          .concat(modulo.id === 'asistencia' ? [item('Mis permisos', faCalendarXmark, 'secretaria/asistencia/mis-permisos')] : []),
       })).filter((seccion) => seccion.items.length),
     }))
     .filter((modulo) => modulo.sections.length);
@@ -236,6 +245,7 @@ function direccion(): NavModule[] {
         items: [
           item('Estudiantes', faUserGraduate, 'direccion/asistencia/estudiantes'),
           item('Licencias', faFileSignature, 'direccion/asistencia/licencias'),
+          item('Permisos del personal', faCalendarXmark, 'direccion/asistencia/permisos'),
           item('Personal (marcaciones)', faClock, 'direccion/asistencia/personal'),
           item('Puntos de marcación', faQrcode, 'direccion/asistencia/puntos-marcacion'),
         ],

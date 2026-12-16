@@ -58,7 +58,7 @@ export class MobileNavComponent {
     const espacio = this.espacio();
     const rol = this.rol();
     if (!espacio || !rol) return [];
-    return navegacion(espacio.tipo, rol).map((m) => ({
+    return navegacion(espacio.tipo, rol, espacio.tipoGestion).map((m) => ({
       ...m,
       sections: m.sections.map((s) => (s.misCursos ? { ...s, items: this.misCursos() } : s)),
     }));

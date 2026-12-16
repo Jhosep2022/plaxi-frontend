@@ -116,6 +116,12 @@ const gestionPropuesta = (hoy = new Date()) => hoy.getFullYear() + (hoy.getMonth
 
           <section class="bloque" aria-labelledby="school-setup-heading">
             <h3 id="school-setup-heading">Crear el espacio del colegio</h3>
+            <div class="ui-campo">
+              <label for="school-type">Tipo de colegio</label>
+              <select id="school-type" class="ui-input" [value]="schoolType()" (change)="schoolType.set($any($event.target).value)">
+                <option value="fiscal">Fiscal</option><option value="privado">Privado</option><option value="convenio">De convenio</option>
+              </select>
+            </div>
             <p>Cuando el colegio esté listo, crea su espacio. Enviamos una invitación al correo de la persona responsable.</p>
             <div class="ui-campo">
               <label for="school-identifier">Dirección en Aulix</label>
@@ -189,6 +195,7 @@ export class AdminRequestsComponent {
   protected readonly visible = computed(() => this.requests.value() ?? []);
   protected readonly notes = signal('');
   protected readonly slug = signal('');
+  protected readonly schoolType = signal<'fiscal' | 'privado' | 'convenio'>('fiscal');
   protected readonly directorFirstName = signal('');
   protected readonly directorLastName = signal('');
   protected readonly directorEmail = signal('');
@@ -284,7 +291,7 @@ export class AdminRequestsComponent {
     }
     this.saving.set(true);
     try {
-      const result = await firstValueFrom(this.api.createSchool(request.id, { name: request.school, slug,
+      const result = await firstValueFrom(this.api.createSchool(request.id, { name: request.school, slug, schoolType: this.schoolType(),
         directorFirstName: this.directorFirstName().trim(), directorLastName: this.directorLastName().trim(),
         directorEmail: this.directorEmail().trim(), academicYear: this.academicYear(), seats: this.seats(),
         amountBs: this.amountBs().toFixed(2), paidAt: this.paidAt(), periodFrom: this.periodFrom(),

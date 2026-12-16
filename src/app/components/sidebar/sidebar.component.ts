@@ -110,7 +110,7 @@ export class SidebarComponent {
     const espacio = this.espacio();
     const rol = this.rol();
     if (!espacio || !rol) return [];
-    return navegacion(espacio.tipo, rol).map((modulo) => ({
+    return navegacion(espacio.tipo, rol, espacio.tipoGestion).map((modulo) => ({
       ...modulo,
       sections: modulo.sections.map((s) => (s.misCursos ? { ...s, items: this.misCursos() } : s)),
     }));

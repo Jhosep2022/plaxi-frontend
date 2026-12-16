@@ -73,6 +73,11 @@ export class SessionService {
       espacio: { ...membership.espacio, escala: DEFAULT_GRADING_SCALE },
       rol: membership.rol as SpaceRole,
     })));
+    const currentSpace = this.activeSpace();
+    if (currentSpace) {
+      const refreshed = this.memberships().find((membership) => membership.espacio.id === currentSpace.id);
+      this.activeSpace.set(refreshed?.espacio ?? null);
+    }
     writeStorage(USER_ID_STORAGE_KEY, String(response.usuario.id));
     writeStorage(LEGACY_USER_ID_STORAGE_KEY, String(response.usuario.id));
     writeStorage(MEMBERSHIPS_STORAGE_KEY, JSON.stringify(this.memberships()));
