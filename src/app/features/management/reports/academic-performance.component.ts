@@ -1,3 +1,4 @@
+import { ApiLoadStateComponent } from '../../../shared/ui/api-load-state.component';
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
@@ -38,7 +39,7 @@ interface ReporteRendimiento {
 @Component({
   selector: 'app-academic-performance-report',
   host: { class: 'ui-pagina' },
-  imports: [...SELECT, FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent, ListSearchComponent, PaginationComponent],
+  imports: [...SELECT, FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent, ListSearchComponent, PaginationComponent, ApiLoadStateComponent],
   templateUrl: './academic-performance.component.html',
   styleUrls: ['./reports.css'],
 })
@@ -57,12 +58,15 @@ export class AcademicPerformanceComponent {
   readonly faTriangleExclamation = faTriangleExclamation;
   readonly faUsers = faUsers;
 
-  private readonly anio = rxResource({ stream: () => this.academico.getActiveAcademicYear(this.espacioId) });
+  readonly anio = rxResource({ stream: () => this.academico.getActiveAcademicYear(this.espacioId) });
   readonly gestion = computed(() => this.anio.value() ?? undefined);
   readonly periodo = linkedSignal(() => {
     const g = this.gestion();
     return g ? periodoDeFecha(g, todayIso()) : 0;
   });
+
+  // A failed request shows its error and «Reintentar» instead of staying on «Calculando…»
+  readonly cargas = computed(() => [this.anio, this.datos]);
 
   readonly datos = rxResource({
     params: () => (this.gestion() ? this.periodo() : null),

@@ -151,13 +151,27 @@
       @if (formulario.latitud().invalid() || formulario.longitud().invalid()) {
         <span class="ui-error">Revisa las coordenadas.</span>
       }
-      <button
-        type="button"
-        class="ui-btn ui-btn--secundario"
-        (click)="usarMiUbicacion()"
-      >
-        <fa-icon [icon]="faCrosshairs" /> Usar mi ubicación actual
-      </button>
+      <div class="ubicar">
+        <button type="button" class="ui-btn ui-btn--secundario" [disabled]="buscandoUbicacion()" (click)="usarMiUbicacion()">
+          <fa-icon [icon]="faCrosshairs" /> {{ buscandoUbicacion() ? 'Buscando…' : 'Usar mi ubicación actual' }}
+        </button>
+        <input class="ui-input" type="text" placeholder="O pega el enlace de Google Maps o «latitud, longitud»"
+          aria-label="Pegar coordenadas o enlace de Google Maps" (change)="pegarCoordenadas($any($event.target).value)" />
+      </div>
+      @if (precisionUbicacion(); as precision) {
+        @if (precision > modelo().radioM / 2) {
+          <p class="aviso-ubicacion" role="alert">
+            Tu equipo se ubica con un margen de <strong>±{{ precision }} m</strong>: el punto podría quedar lejos del colegio y los docentes
+            no podrán marcar. Hazlo desde un <strong>celular con GPS, parado en el lugar</strong>, o pega el enlace del colegio en Google Maps.
+          </p>
+        } @else {
+          <p class="ok-ubicacion">Ubicación precisa (±{{ precision }} m).</p>
+        }
+      }
+      @if (vistaMapa(); as mapa) {
+        <iframe class="mapa-punto" [src]="mapa" title="Mapa del punto de marcación" loading="lazy"></iframe>
+        <small class="ayuda-mapa">Revisa que el marcador esté sobre la puerta o el lugar donde marcan los docentes.</small>
+      }
       <div class="ui-campo">
         <label for="pm-radio">Radio permitido (metros)</label>
         <input

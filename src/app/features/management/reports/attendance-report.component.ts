@@ -1,3 +1,4 @@
+import { ApiLoadStateComponent } from '../../../shared/ui/api-load-state.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
@@ -24,7 +25,7 @@ const META = 90; // % de asistencia esperado; por debajo se marca en tono de adv
 @Component({
   selector: 'app-attendance-report',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent, ListSearchComponent, PaginationComponent],
+  imports: [FaIconComponent, PageHeaderComponent, EmptyStateComponent, BarChartComponent, ColumnChartComponent, ListSearchComponent, PaginationComponent, ApiLoadStateComponent],
   templateUrl: './attendance-report.component.html',
   styleUrls: ['./reports.css'],
 })

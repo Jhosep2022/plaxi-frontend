@@ -12,7 +12,10 @@
   </div>
 </app-page-header>
 
-@if (datos.isLoading() && !datos.value()) {
+<app-api-load-state [resources]="cargas()" />
+
+@if (anio.error() || datos.error()) {
+} @else if (datos.isLoading() && !datos.value()) {
   <p class="cargando">Calculando notas de todos los cursos…</p>
 } @else if (notas().length === 0) {
   <div class="ui-card"><app-empty-state [icono]="faChartLine" titulo="Todavía no hay notas en este periodo" texto="Cuando los docentes registren notas, verás aquí el rendimiento de cada curso." /></div>

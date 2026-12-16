@@ -6,7 +6,10 @@
   </div>
 </app-page-header>
 
-@if (datos.isLoading() && !datos.value()) {
+<app-api-load-state [resources]="[datos]" />
+
+@if (datos.error()) {
+} @else if (datos.isLoading() && !datos.value()) {
   <p class="cargando">Cargando asistencia…</p>
 } @else if (general().total === 0) {
   <div class="ui-card"><app-empty-state [icono]="faUserCheck" titulo="No hay asistencia registrada en este rango" texto="Elige otras fechas o pide a los docentes que tomen asistencia." /></div>

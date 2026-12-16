@@ -1,5 +1,6 @@
 import { ApiLoadStateComponent } from '../../../shared/ui/api-load-state.component';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -55,6 +56,11 @@ const PUNTO_VACIO = {
   ],
   templateUrl: './time-clock-locations.component.html',
   styles: `
+    .ubicar { display: grid; gap: 8px; }
+    .aviso-ubicacion { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--cream-soft); color: var(--cream-strong); font-size: 13px; line-height: 1.5; }
+    .ok-ubicacion { margin: 0; color: var(--lime-strong); font-size: 13px; }
+    .mapa-punto { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 12px; }
+    .ayuda-mapa { color: var(--muted); font-size: 12px; }
     .grilla {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
@@ -170,6 +176,7 @@ export class TimeClockLocationsComponent {
   }
   private marcacion = inject(TimeTrackingService);
   private avisos = inject(NotificationService);
+  private sanitizer = inject(DomSanitizer);
   protected readonly session = inject(SessionService);
   private readonly espacioId = this.session.activeSpace()!.id;
 
@@ -215,26 +222,57 @@ export class TimeClockLocationsComponent {
     });
   }
 
-  // Carga la ubicación actual del dispositivo (pensado para hacerlo parado en el punto)
+  // Carga la ubicación actual del dispositivo (pensado para hacerlo parado en el punto, con el celular).
+  // A computer without GPS places itself by its internet connection and can be off by hundreds of metres:
+  // the point would be saved in the wrong place and every teacher would be "far" from it.
+  readonly precisionUbicacion = signal<number | null>(null);
+  readonly buscandoUbicacion = signal(false);
+
   usarMiUbicacion(): void {
     if (!('geolocation' in navigator)) {
       this.avisos.error('Tu navegador no permite obtener la ubicación.');
       return;
     }
+    this.buscandoUbicacion.set(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) =>
+      (pos) => {
+        this.buscandoUbicacion.set(false);
+        this.precisionUbicacion.set(Math.round(pos.coords.accuracy));
         this.modelo.update((m) => ({
           ...m,
           latitud: +pos.coords.latitude.toFixed(6),
           longitud: +pos.coords.longitude.toFixed(6),
-        })),
-      () =>
-        this.avisos.error(
-          'No pudimos obtener tu ubicación. Revisa el permiso del navegador.',
-        ),
-      { enableHighAccuracy: true, timeout: 10000 },
+        }));
+      },
+      () => {
+        this.buscandoUbicacion.set(false);
+        this.avisos.error('No pudimos obtener tu ubicación. Revisa el permiso del navegador.');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
   }
+
+  // Paste "-16.500000, -68.150000" or a Google Maps / OpenStreetMap link and take its coordinates
+  pegarCoordenadas(texto: string): void {
+    const coordenadas = coordenadasDe(texto);
+    if (!coordenadas) {
+      this.avisos.error('No encontramos coordenadas en ese texto. Copia el enlace del lugar en Google Maps o «latitud, longitud».');
+      return;
+    }
+    this.precisionUbicacion.set(null);
+    this.modelo.update((m) => ({ ...m, ...coordenadas }));
+  }
+
+  // Map of the chosen place, to check that the pin is really on the school
+  readonly vistaMapa = computed(() => {
+    const { latitud, longitud } = this.modelo();
+    if (!latitud && !longitud) return null;
+    const d = 0.0025;
+    const url =
+      `https://www.openstreetmap.org/export/embed.html?bbox=${longitud - d},${latitud - d},${longitud + d},${latitud + d}` +
+      `&layer=mapnik&marker=${latitud},${longitud}`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
 
   guardar(): void {
     submit(this.formulario, async () => {
@@ -288,4 +326,18 @@ export class TimeClockLocationsComponent {
   readonly hasLoadError = computed(() =>
     this.loadResources.some((resource) => !!resource.error()),
   );
+}
+
+// "-16.5, -68.15", "-16.5 -68.15", a Google Maps link (@-16.5,-68.15 or ?q=-16.5,-68.15) or an OpenStreetMap one
+export function coordenadasDe(texto: string): { latitud: number; longitud: number } | null {
+  const limpio = texto.trim();
+  const patrones = [/@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /[?&](?:q|query|ll)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /mlat=(-?\d+(?:\.\d+)?)&mlon=(-?\d+(?:\.\d+)?)/, /^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/];
+  for (const patron of patrones) {
+    const m = limpio.match(patron);
+    if (!m) continue;
+    const latitud = +Number(m[1]).toFixed(6);
+    const longitud = +Number(m[2]).toFixed(6);
+    if (Math.abs(latitud) <= 90 && Math.abs(longitud) <= 180) return { latitud, longitud };
+  }
+  return null;
 }
