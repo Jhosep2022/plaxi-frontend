@@ -1,0 +1,128 @@
+import type { ImportClassGroup, ImportWorkbook } from './import-api.service';
+import { courseLabel } from './import-workbook';
+
+// File made by the "Aulix · Traer datos del SIE" Chrome extension (plaxi-frontend/extension-sie):
+// what the school's director sees in the Ministry's SIE, turned into the same rows as the Excel template.
+
+interface SieStudent {
+  rude: string;
+  ci: string;
+  paterno: string;
+  materno: string;
+  nombres: string;
+  fechaNacimiento: string;
+  estado: string;
+}
+interface SieTeacher {
+  ci: string;
+  paterno: string;
+  materno: string;
+  nombres: string;
+  cargo: string;
+  vigente: boolean;
+}
+export interface SieCourse {
+  nivel: 'inicial' | 'primaria' | 'secundaria';
+  grado: number;
+  paralelo: string;
+  turno: 'manana' | 'tarde' | 'noche';
+  estudiantes: SieStudent[];
+  materias: { nombre: string; docente: string; horasMes: number | null }[];
+}
+export interface SieFile {
+  formato: 'aulix-sie';
+  version: number;
+  sie: string;
+  gestion: number;
+  unidadEducativa: string;
+  cursos: SieCourse[];
+  docentes: SieTeacher[];
+}
+
+const NIVELES = ['inicial', 'primaria', 'secundaria'];
+const TURNOS = ['manana', 'tarde', 'noche'];
+const text = (value: unknown) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '');
+
+// Checks the file is the extension's and keeps only well-formed courses
+export function readSieFile(content: string): SieFile {
+  let data: Partial<SieFile> & { cursos?: unknown; docentes?: unknown };
+  try {
+    data = JSON.parse(content);
+  } catch {
+    throw new Error('El archivo no se pudo leer. Descárgalo otra vez desde la extensión de Aulix en el SIE.');
+  }
+  if (data?.formato !== 'aulix-sie') throw new Error('Este archivo no es el de la extensión de Aulix para el SIE.');
+  if (data.version !== 1) throw new Error('El archivo es de otra versión de la extensión. Actualízala y descárgalo otra vez.');
+  const cursos = (Array.isArray(data.cursos) ? data.cursos : []).filter(
+    (c): c is SieCourse =>
+      !!c && NIVELES.includes(c.nivel) && Number.isInteger(c.grado) && c.grado > 0 && /^[A-Z]$/.test(text(c.paralelo)) && TURNOS.includes(c.turno),
+  );
+  return {
+    formato: 'aulix-sie',
+    version: 1,
+    sie: text(data.sie),
+    gestion: Number(data.gestion) || 0,
+    unidadEducativa: text(data.unidadEducativa),
+    cursos: cursos.map((c) => ({
+      ...c,
+      paralelo: text(c.paralelo),
+      estudiantes: Array.isArray(c.estudiantes) ? c.estudiantes : [],
+      materias: Array.isArray(c.materias) ? c.materias : [],
+    })),
+    docentes: Array.isArray(data.docentes) ? data.docentes : [],
+  };
+}
+
+const plain = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Students who left the school in the SIE are not loaded
+const sigue = (estado: string) => !/retir|traslad|abandon|baja/.test(plain(estado));
+// Only teachers go to the Docentes sheet (the SIE list also has the director and staff)
+const esDocente = (cargo: string) => !cargo || /maestr|docent|profes/.test(plain(cargo));
+const titulo = (value: string) =>
+  text(value)
+    .toLocaleLowerCase('es')
+    .replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toLocaleUpperCase('es'));
+// The SIE writes the second surname alone when there is no first one: it becomes the first one
+const apellidos = (p: { paterno: string; materno: string }) =>
+  text(p.paterno) ? { primerApellido: titulo(p.paterno), segundoApellido: titulo(p.materno) } : { primerApellido: titulo(p.materno), segundoApellido: '' };
+
+const sameCourse = (g: Pick<ImportClassGroup, 'nivel' | 'grado' | 'letra' | 'turno'>, c: SieCourse) =>
+  g.nivel === c.nivel && g.grado === c.grado && g.letra.toUpperCase() === c.paralelo && g.turno === c.turno;
+
+export interface SieLoad {
+  workbook: ImportWorkbook;
+  missingCourses: SieCourse[]; // courses of the SIE that this school year does not have yet in Aulix
+  students: number;
+  teachers: number;
+  leftOut: number; // students who left the school or staff who are not teachers
+}
+
+// The same rows the Excel template produces, so the load reviews and saves them the same way
+export function sieToWorkbook(file: SieFile, yearId: number, groups: ImportClassGroup[]): SieLoad {
+  let leftOut = 0;
+  const students = file.cursos.flatMap((curso) =>
+    curso.estudiantes.filter((e) => sigue(text(e.estado)) || (leftOut++, false)).map((e) => ({
+      nombres: titulo(e.nombres),
+      ...apellidos(e),
+      ci: text(e.ci),
+      rude: text(e.rude).replace(/\s/g, ''),
+      fechaNacimiento: text(e.fechaNacimiento),
+      curso: courseLabel({ nivel: curso.nivel, grado: curso.grado, letra: curso.paralelo, turno: curso.turno }),
+    })),
+  );
+  const teachers = file.docentes
+    .filter((d) => (d.vigente !== false && esDocente(text(d.cargo))) || (leftOut++, false))
+    .map((d) => ({ nombres: titulo(d.nombres), ...apellidos(d), ci: text(d.ci) }));
+  return {
+    workbook: {
+      yearId,
+      students: students.map((row, i) => ({ _row: i + 2, ...row })),
+      teachers: teachers.map((row, i) => ({ _row: i + 2, ...row })),
+      parents: [],
+    },
+    missingCourses: file.cursos.filter((curso) => !groups.some((g) => sameCourse(g, curso))),
+    students: students.length,
+    teachers: teachers.length,
+    leftOut,
+  };
+}

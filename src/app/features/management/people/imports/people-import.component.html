@@ -98,13 +98,13 @@
     <label class="subir" [class.deshabilitado]="busy() || !yearId()">
       <input
         type="file"
-        accept=".xlsx"
+        accept=".xlsx,.json"
         [disabled]="busy() || queued() || !yearId()"
         (change)="upload($any($event.target).files?.[0]); $any($event.target).value = ''"
       />
       <span class="subir-icono" aria-hidden="true">⬆</span>
-      <strong>{{ filename() ? 'Elegir otro Excel' : 'Sube tu Excel' }}</strong>
-      <span>.xlsx · hasta 3 MB · hasta {{ maxRows }} filas por hoja</span>
+      <strong>{{ filename() ? 'Elegir otro archivo' : 'Sube tu Excel o el archivo del SIE' }}</strong>
+      <span>.xlsx o .json de la extensión del SIE · hasta 3 MB · hasta {{ maxRows }} filas por hoja</span>
       @if (filename()) {
         <span class="archivo">{{ filename() }}</span>
       }
@@ -112,6 +112,33 @@
 
     @if (!groups.isLoading() && !groups.error() && selectedYear()) {
       <p class="ui-ayuda">{{ groups.value().length }} cursos en {{ selectedYear()?.anio }}. La plantilla los trae en una lista.</p>
+    }
+    <p class="ui-ayuda">
+      ¿Tu colegio ya está en el SIE? Con la extensión <strong>Aulix · Traer datos del SIE</strong>, la dirección descarga sus cursos, estudiantes con RUDE y docentes, y sube aquí ese archivo.
+    </p>
+  </section>
+}
+
+@if (sie(); as s) {
+  <section class="ui-card sie-carga">
+    <h2>Datos del SIE · {{ s.file.unidadEducativa || 'Unidad educativa' }}@if (s.file.sie) { (SIE {{ s.file.sie }}) }</h2>
+    <p>
+      {{ s.students }} estudiantes y {{ s.teachers }} docentes leídos de la gestión {{ s.file.gestion || '—' }}.
+      @if (s.leftOut) {
+        <span pTooltip="Estudiantes retirados o trasladados en el SIE, y personal que no es docente o ya no está vigente." tooltipPosition="top">{{ s.leftOut }} quedaron fuera.</span>
+      }
+    </p>
+    @if (s.file.gestion && selectedYear() && s.file.gestion !== selectedYear()!.anio) {
+      <p class="ui-aviso">El archivo es de la gestión {{ s.file.gestion }} y estás cargando en {{ selectedYear()!.anio }}. Revisa que sea lo que quieres.</p>
+    }
+    @if (s.missing.length) {
+      <p class="ui-aviso">
+        El SIE tiene {{ s.missing.length }} {{ s.missing.length === 1 ? 'curso' : 'cursos' }} que todavía no {{ s.missing.length === 1 ? 'está' : 'están' }} en Aulix:
+        {{ s.missing.map(sieCourseLabel).join(', ') }}. Sus estudiantes esperan hasta que existan.
+      </p>
+      <button type="button" class="ui-btn" [disabled]="busy()" (click)="createSieCourses()">
+        Crear {{ s.missing.length === 1 ? 'el curso' : 'los ' + s.missing.length + ' cursos' }} en {{ selectedYear()?.anio }}
+      </button>
     }
   </section>
 }
@@ -124,7 +151,7 @@
         <p>{{ filename() }} · Todavía no se guardó nadie.</p>
       </div>
       <label class="otro-archivo ui-btn ui-btn--secundario" [class.deshabilitado]="busy()">
-        <input type="file" accept=".xlsx" [disabled]="busy()" (change)="upload($any($event.target).files?.[0]); $any($event.target).value = ''" />
+        <input type="file" accept=".xlsx,.json" [disabled]="busy()" (change)="upload($any($event.target).files?.[0]); $any($event.target).value = ''" />
         Subir otro Excel
       </label>
     </div>

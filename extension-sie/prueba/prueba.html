@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Pruebas del lector del SIE con HTML igual al del SIE (datos inventados). Abrir en el navegador: muestra OK o los fallos. -->
+<meta charset="utf-8" />
+<title>Pruebas del lector del SIE</title>
+<pre id="salida">…</pre>
+<script src="../sie-reader.js"></script>
+<script>
+  const S = globalThis.AulixSie;
+  const fallos = [];
+  const igual = (nombre, real, esperado) => {
+    if (JSON.stringify(real) !== JSON.stringify(esperado)) fallos.push(`${nombre}\n  real:     ${JSON.stringify(real)}\n  esperado: ${JSON.stringify(esperado)}`);
+  };
+
+  // seeStudents('...') of the student tree
+  const enlace =
+    'a:3:{s:14:"ueducativaInfo";a:4:{s:5:"nivel";s:31:"Primaria Comunitaria Vocacional";s:5:"grado";s:7:"Tercero";s:8:"paralelo";s:1:"B";s:5:"turno";s:7:"MAÑANA";}s:16:"ueducativaInfoId";a:6:{s:10:"paraleloId";s:1:"2";s:7:"turnoId";i:1;s:7:"nivelId";i:12;s:7:"gradoId";i:3;s:7:"cicloId";i:1;s:5:"iecId";i:1;}s:11:"requestUser";a:4:{s:3:"sie";s:8:"80000001";s:7:"gestion";s:4:"2026";s:23:"swRegisterCalifications";b:1;s:19:"swRegisterPersonBjp";b:1;}}';
+  igual('curso del enlace', S.cursoDeEnlace(enlace), { nivel: 'primaria', grado: 3, paralelo: 'B', turno: 'manana', sie: '80000001', gestion: 2026 });
+
+  // Lista de Inscritos
+  const inscritos = `<table><tr><th>#</th><th>CÓDIGO RUDE</th><th>C.I.</th><th>PATERNO</th><th>MATERNO</th><th>NOMBRE(S)</th><th>FECHA NAC.</th><th>ESTADO DE MATRÍCULA</th><th>Obs. SEGIP</th><th>OPCIONES</th></tr>
+    <tr><td>1</td><td>8000000120261234</td><td>1234567</td><td>PEREZ</td><td>MAMANI</td><td>ANA LUCIA</td><td>07-03-2016</td><td>EFECTIVO</td><td>Validado</td><td><a>PROMOVIDO</a></td></tr>
+    <tr><td>2</td><td>8000000120261235</td><td></td><td></td><td>QUISPE</td><td>JUAN</td><td>1-9-2016</td><td>EFECTIVO</td><td></td><td></td></tr></table>`;
+  igual('estudiantes', S.estudiantesDeHtml(inscritos), [
+    { rude: '8000000120261234', ci: '1234567', paterno: 'PEREZ', materno: 'MAMANI', nombres: 'ANA LUCIA', fechaNacimiento: '2016-03-07', estado: 'EFECTIVO' },
+    { rude: '8000000120261235', ci: '', paterno: '', materno: 'QUISPE', nombres: 'JUAN', fechaNacimiento: '2016-09-01', estado: 'EFECTIVO' },
+  ]);
+
+  // Personal Docente
+  const maestros = new DOMParser().parseFromString(
+    `<table><tr><th>No.</th><th>Carnet de Identidad</th><th>Paterno</th><th>Materno</th><th>Nombre(s)</th><th>Cargo</th><th>Fecha Registro</th><th>Fecha Modificación</th><th>Observación</th><th>Acciones</th><th>Es vigente</th></tr>
+    <tr><td>1</td><td>7654321</td><td>CONDORI</td><td>LIMA</td><td>ROSA</td><td>MAESTRO/A</td><td>01-02-2026</td><td>-</td><td></td><td><a>Editar</a></td><td>Vigente</td></tr>
+    <tr><td>2</td><td>1111111</td><td>ROJAS</td><td></td><td>PEDRO</td><td>MAESTRO/A</td><td>01-02-2025</td><td>-</td><td></td><td></td><td>No vigente</td></tr></table>`,
+    'text/html',
+  );
+  igual('docentes', S.docentesDeDocumento(maestros), [
+    { ci: '7654321', paterno: 'CONDORI', materno: 'LIMA', nombres: 'ROSA', cargo: 'MAESTRO/A', vigente: true },
+    { ci: '1111111', paterno: 'ROJAS', materno: '', nombres: 'PEDRO', cargo: 'MAESTRO/A', vigente: false },
+  ]);
+
+  // Materias del curso (Asignación Docente)
+  const materias = `<table><thead><tr><th>Asignatura</th><th>Maestro</th></tr></thead><tbody>
+    <tr><td data-title="Asignatura"> MATEMÁTICA </td><td data-title="Maestro"><button onclick='formulario("eyJhIjoxfQ==", this)'>SI</button></td></tr>
+    <tr><td data-title="Asignatura"> CIENCIAS NATURALES </td><td data-title="Maestro">NO</td></tr></tbody></table>`;
+  igual('materias', S.materiasDeHtml(materias), [
+    { nombre: 'MATEMÁTICA', codigo: 'eyJhIjoxfQ==' },
+    { nombre: 'CIENCIAS NATURALES', codigo: '' },
+  ]);
+
+  // Formulario del maestro de una materia
+  const formulario = `<form><label for="m">Maestro</label><select id="m" name="form[maestro]"><option value="">Seleccione</option><option value="55" selected>CONDORI LIMA ROSA</option></select>
+    <label for="h">Horas/Mes</label><input id="h" name="form[horas]" value="72" /></form>`;
+  igual('asignación', S.asignacionDeHtml(formulario), { docente: 'CONDORI LIMA ROSA', horasMes: 72 });
+  igual('sin maestro', S.asignacionDeHtml('<select name="form[maestro]"><option value="" selected>Seleccione</option></select>'), { docente: '', horasMes: null });
+
+  // Listas del SIE
+  igual('niveles', S.opcionesDe('{"niveles":[{"id":12,"nivel":"Primaria Comunitaria Vocacional"}]}', 'niveles'), [{ id: '12', nombre: 'Primaria Comunitaria Vocacional' }]);
+  igual('paralelos en option', S.opcionesDe('<option value="">Seleccione</option><option value="1">A</option>', 'paralelos'), [{ id: '1', nombre: 'A' }]);
+
+  document.getElementById('salida').textContent = fallos.length ? `FALLAN ${fallos.length}\n\n${fallos.join('\n\n')}` : 'OK: todas las pruebas pasan';
+</script>

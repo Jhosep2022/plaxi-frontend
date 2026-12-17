@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Vista del panel fuera de Chrome: simula el almacenamiento de la extensión con datos inventados. -->
+<meta charset="utf-8" />
+<title>Panel de la extensión</title>
+<link rel="stylesheet" href="../panel.css" />
+<body style="background: #eef1f6; min-height: 100vh">
+  <script>
+    const memoria = {
+      aulixSie: {
+        formato: 'aulix-sie', version: 1, sie: '80000001', gestion: 2026, unidadEducativa: 'COLEGIO DE PRUEBA',
+        cursos: { 'primaria|1|A|manana': { nivel: 'primaria', grado: 1, paralelo: 'A', turno: 'manana', estudiantes: [{}, {}, {}], materias: [] } },
+        docentes: [], leido: { estudiantes: '2026-12-17T12:00:00Z' },
+      },
+    };
+    globalThis.chrome = { storage: { local: { get: (k, cb) => cb({ [k]: memoria[k] }), set: (o, cb) => (Object.assign(memoria, o), cb()) } } };
+  </script>
+  <script src="../sie-reader.js"></script>
+  <script src="../panel.js"></script>
+</body>

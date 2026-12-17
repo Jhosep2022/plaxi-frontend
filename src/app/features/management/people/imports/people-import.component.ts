@@ -24,6 +24,8 @@ import {
   MAX_ROWS_PER_SHEET,
   safeCsvCell,
 } from './import-workbook';
+import { readSieFile, sieToWorkbook, type SieCourse, type SieFile } from './sie-file';
+import { AcademicsService } from '../../../../services/academics.service';
 
 // About how long the server takes per person (account, record and enrollment), for the progress estimate
 const MS_PER_ROW = 25;
@@ -40,6 +42,7 @@ type Step = 'template' | 'upload' | 'review' | 'save' | 'done';
 })
 export class PeopleImportComponent {
   private readonly api = inject(PeopleImportApi);
+  private readonly academics = inject(AcademicsService);
   readonly session = inject(SessionService);
   private readonly destroy = inject(DestroyRef);
   readonly maxRows = MAX_ROWS_PER_SHEET;
@@ -58,6 +61,9 @@ export class PeopleImportComponent {
   });
   readonly selectedYear = computed(() => this.years.value().find((year) => year.id === this.yearId()));
   readonly preview = signal<ImportPreview | null>(null);
+  // File of the Aulix extension for the SIE: what was read and the courses Aulix still lacks
+  readonly sie = signal<{ file: SieFile; students: number; teachers: number; leftOut: number; missing: SieCourse[] } | null>(null);
+  readonly sieCourseLabel = (c: SieCourse) => courseLabel({ nivel: c.nivel, grado: c.grado, letra: c.paralelo, turno: c.turno });
   readonly workbook = signal<ImportWorkbook | null>(null);
   // Rows left out of the last saved load, to fix and save in a second round
   readonly pending = signal<ImportWorkbook | null>(null);
@@ -184,11 +190,22 @@ export class PeopleImportComponent {
     this.error.set('');
     try {
       await yieldForPaint();
-      if (!file.name.toLowerCase().endsWith('.xlsx') || file.size > 3 * 1024 * 1024)
-        throw new Error('Elige un Excel .xlsx de hasta 3 MB.');
-      const draft = await readImportDraft(await file.arrayBuffer(), this.yearId()!);
-      this.workbook.set(draft.workbook);
-      this.cellIssues.set(draft.issues);
+      const name = file.name.toLowerCase();
+      if (!(name.endsWith('.xlsx') || name.endsWith('.json')) || file.size > 3 * 1024 * 1024)
+        throw new Error('Elige un Excel .xlsx o el archivo del SIE (.json) de hasta 3 MB.');
+      if (name.endsWith('.json')) {
+        // Read in the SIE by the Aulix extension: same rows as the template, so the review is the same
+        const sie = readSieFile(await file.text());
+        const load = sieToWorkbook(sie, this.yearId()!, this.groups.value());
+        this.sie.set({ file: sie, students: load.students, teachers: load.teachers, leftOut: load.leftOut, missing: load.missingCourses });
+        this.workbook.set(load.workbook);
+        this.cellIssues.set([]);
+      } else {
+        const draft = await readImportDraft(await file.arrayBuffer(), this.yearId()!);
+        this.sie.set(null);
+        this.workbook.set(draft.workbook);
+        this.cellIssues.set(draft.issues);
+      }
       this.preview.set(null);
       this.pending.set(null);
       this.reviewPending.set(true);
@@ -207,6 +224,40 @@ export class PeopleImportComponent {
       this.phase.set(null);
       this.busy.set(false);
     }
+  }
+
+  // Creates in the chosen school year the courses the SIE has and Aulix does not, then reviews again
+  async createSieCourses(): Promise<void> {
+    const sie = this.sie(),
+      year = this.selectedYear();
+    if (!sie?.missing.length || !year || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      for (const curso of sie.missing)
+        await firstValueFrom(
+          this.academics.saveClassGroup({
+            espacioId: this.session.activeSpace()!.id,
+            gestionId: year.id,
+            nivel: curso.nivel,
+            grado: curso.grado,
+            letra: curso.paralelo,
+            turno: curso.turno,
+            aulaId: 0,
+            capacidad: Math.max(30, curso.estudiantes.length),
+            estudiantes: 0,
+          }),
+        );
+      this.sie.set({ ...sie, missing: [] });
+      this.groups.reload();
+    } catch (error) {
+      this.error.set(readApiError(error).message);
+      this.busy.set(false);
+      return;
+    }
+    this.busy.set(false);
+    this.reviewPending.set(true);
+    await this.retryReview();
   }
 
   async retryReview(): Promise<void> {
@@ -450,6 +501,7 @@ export class PeopleImportComponent {
 
   private reset(): void {
     this.preview.set(null);
+    this.sie.set(null);
     this.workbook.set(null);
     this.filename.set('');
     this.cellIssues.set([]);

@@ -1,0 +1,112 @@
+.aulix-sie {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483000;
+  width: 300px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #0b1530;
+  color: #fff;
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.aulix-sie header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.aulix-sie header strong {
+  color: #c5f04a;
+  font-size: 15px;
+}
+
+.aulix-sie header span {
+  flex: 1;
+  opacity: 0.8;
+}
+
+.aulix-sie header button {
+  width: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.aulix-sie ol {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aulix-sie li {
+  display: flex;
+  gap: 8px;
+  padding: 5px 0;
+  opacity: 0.75;
+}
+
+.aulix-sie li.hecho {
+  opacity: 1;
+}
+
+.aulix-sie li.hecho > span {
+  color: #c5f04a;
+}
+
+.aulix-sie li small {
+  display: block;
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.aulix-sie button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aulix-sie button.principal {
+  border-color: #c5f04a;
+  background: #c5f04a;
+  color: #0b1530;
+}
+
+.aulix-sie button.enlace {
+  border: 0;
+  padding: 4px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.aulix-sie button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.aulix-sie .mensaje,
+.aulix-sie .error,
+.aulix-sie .ayuda,
+.aulix-sie .nota {
+  margin: 8px 0 0;
+}
+
+.aulix-sie .error {
+  color: #ffb4a8;
+}
+
+.aulix-sie .nota {
+  font-size: 11px;
+  opacity: 0.65;
+}

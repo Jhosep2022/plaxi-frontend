@@ -366,3 +366,18 @@ p {
     width: 100%;
   }
 }
+
+.sie-carga {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.sie-carga h2,
+.sie-carga p {
+  margin: 0;
+}
+
+.sie-carga .ui-btn {
+  justify-self: start;
+}

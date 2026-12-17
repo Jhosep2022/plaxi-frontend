@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Aulix · Traer datos del SIE",
+  "version": "0.1.0",
+  "description": "Lee los cursos, estudiantes, docentes y asignaciones que la dirección ya ve en el SIE y los deja en un archivo para cargarlos en Aulix. No guarda nada en el SIE.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://academico.sie.gob.bo/*"],
+      "js": ["sie-reader.js", "panel.js"],
+      "css": ["panel.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
