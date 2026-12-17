@@ -25,6 +25,9 @@ const NIVELES: { id: Nivel; nombre: string }[] = [
 
 // Pension configuration of a year (direction): amounts per level or class group, installments, enrollment fee,
 // discounts and how the school accepts payments. Saving recalculates every student's installments.
+// RM 01/2026: between 1 and 10 pensions a year
+const hastaDiez = (n: number): number => Math.min(10, Math.max(1, Math.trunc(n) || 1));
+
 @Component({
   selector: 'app-pension-config',
   imports: [FaIconComponent, Tooltip, ApiLoadStateComponent, FilePickerComponent, ...SELECT],
@@ -67,8 +70,8 @@ const NIVELES: { id: Nivel; nombre: string }[] = [
           <h3>Cuotas</h3>
           <div class="tres">
             <div class="ui-campo">
-              <label for="cuotas-n">Cantidad de cuotas</label>
-              <input id="cuotas-n" class="ui-input" type="number" min="1" max="12" [value]="cuotas()" (input)="cuotas.set(+$any($event.target).value || 1)" />
+              <label for="cuotas-n">Cantidad de pensiones <span class="ui-ayuda">(hasta 10)</span></label>
+              <input id="cuotas-n" class="ui-input" type="number" min="1" max="10" [value]="cuotas()" (input)="cuotas.set(hastaDiez(+$any($event.target).value))" />
             </div>
             <div class="ui-campo">
               <label for="primer-mes">Primera cuota</label>
@@ -82,10 +85,7 @@ const NIVELES: { id: Nivel; nombre: string }[] = [
             </div>
           </div>
           <p class="chica">{{ resumenCuotas() }}</p>
-          <div class="ui-campo">
-            <label for="matricula">Matrícula o inscripción (Bs) <span class="ui-ayuda">(pago único; 0 si no cobran)</span></label>
-            <input id="matricula" class="ui-input" type="number" min="0" step="0.01" [value]="matricula()" (input)="matricula.set($any($event.target).value)" />
-          </div>
+          <p class="ui-aviso">La norma del Ministerio (RM 01/2026) permite cobrar hasta 10 pensiones al año y prohíbe cobrar matrícula, inscripción, reserva de plaza, materiales o gastos administrativos. Por eso Aulix solo registra pensiones.</p>
         </section>
 
         <section class="ui-card">
@@ -163,9 +163,9 @@ export class PensionConfigComponent {
   readonly montos = signal<Record<Nivel, string>>({ inicial: '', primaria: '', secundaria: '' });
   readonly porCurso = signal<Record<string, string>>({});
   readonly cuotas = signal(10);
+  readonly hastaDiez = hastaDiez;
   readonly primerMes = signal(2);
   readonly diaVence = signal(10);
-  readonly matricula = signal('');
   readonly hermanos = signal(0);
   readonly anual = signal(0);
   readonly metodos = signal<PensionPaymentMethod[]>(['efectivo']);
@@ -202,10 +202,9 @@ export class PensionConfigComponent {
     const aBs = (cents: number) => (cents ? String(cents / 100) : '');
     this.montos.set({ inicial: aBs(c.levelAmountsCents.inicial), primaria: aBs(c.levelAmountsCents.primaria), secundaria: aBs(c.levelAmountsCents.secundaria) });
     this.porCurso.set(Object.fromEntries(Object.entries(c.courseAmountsCents).map(([id, cents]) => [id, String(cents / 100)])));
-    this.cuotas.set(c.installmentCount);
+    this.cuotas.set(hastaDiez(c.installmentCount));
     this.primerMes.set(c.firstMonth);
     this.diaVence.set(c.dueDay);
-    this.matricula.set(aBs(c.enrollmentFeeCents));
     this.hermanos.set(c.siblingDiscountPercent);
     this.anual.set(c.annualDiscountPercent);
     this.metodos.set(c.paymentMethods);
@@ -274,7 +273,7 @@ export class PensionConfigComponent {
           installmentCount: this.cuotas(),
           firstMonth: this.primerMes(),
           dueDay: this.diaVence(),
-          enrollmentFeeCents: aCentavos(this.matricula()) ?? 0,
+          enrollmentFeeCents: 0, // RM 01/2026: no enrollment fee
           siblingDiscountPercent: this.hermanos(),
           annualDiscountPercent: this.anual(),
           paymentMethods: this.metodos(),
