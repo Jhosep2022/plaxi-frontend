@@ -124,10 +124,10 @@
       }
       @case ('pdf') {
         <div class="ui-campo">
-          <label for="tema-pdf">Documento PDF <span class="ui-ayuda">(hasta {{ pdfMaxMb }} MB)</span></label>
-          <input id="tema-pdf" type="file" accept="application/pdf,.pdf" class="ui-input archivo" (change)="elegirPdf($event)" />
+          <span class="ui-etiqueta">Documento PDF <span class="ui-ayuda">(hasta {{ pdfMaxMb }} MB)</span></span>
+          <app-file-picker inputId="tema-pdf" [label]="editandoTema()?.archivoId ? 'Cambiar PDF' : 'Adjuntar PDF'" [hint]="'PDF, hasta ' + pdfMaxMb + ' MB'" accept="application/pdf,.pdf" [selectedName]="pdf()?.name ?? ''" selectedHint="Se subirá al guardar" (filesSelected)="elegirPdf($event[0])" (remove)="pdf.set(null)" />
           @if (pdf(); as f) {
-            <span class="ui-ayuda">Se subirá al guardar: {{ f.name }}</span>
+            <span class="ui-ayuda">Se subirá al guardar.</span>
           } @else if (editandoTema()?.archivoId) {
             <span class="ui-ayuda">Ya tiene su PDF. <button type="button" class="enlace" (click)="verPdf(editandoTema()?.archivoId)">Verlo</button> · elige otro para reemplazarlo.</span>
           } @else {

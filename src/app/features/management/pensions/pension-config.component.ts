@@ -10,6 +10,7 @@ import { type Nivel, paraleloLabel } from '../../../core/models/academics.model'
 import { AcademicsService } from '../../../services/academics.service';
 import { type PensionConfig, PensionConfigService, type PensionPaymentMethod } from '../../../services/pension-config.service';
 import { ApiLoadStateComponent } from '../../../shared/ui/api-load-state.component';
+import { FilePickerComponent } from '../../../shared/ui/file-picker.component';
 import { NotificationService } from '../../../shared/ui/notification.service';
 import { SELECT } from '../../../shared/ui/select.component';
 import { getErrorMessage } from '../academics/academics.ui';
@@ -26,7 +27,7 @@ const NIVELES: { id: Nivel; nombre: string }[] = [
 // discounts and how the school accepts payments. Saving recalculates every student's installments.
 @Component({
   selector: 'app-pension-config',
-  imports: [FaIconComponent, Tooltip, ApiLoadStateComponent, ...SELECT],
+  imports: [FaIconComponent, Tooltip, ApiLoadStateComponent, FilePickerComponent, ...SELECT],
   styleUrls: ['./pensions.css'],
   template: `
     <app-api-load-state [resources]="[config]" />
@@ -113,8 +114,8 @@ const NIVELES: { id: Nivel; nombre: string }[] = [
             <div class="datos-pago">
               @if (qrUrl.hasValue() && qrUrl.value(); as url) { <img class="qr-vista" [src]="url" alt="QR del colegio" /> }
               <div class="ui-campo">
-                <label for="qr">QR de cobro del colegio <span class="ui-ayuda">(imagen, hasta 800 KB)</span></label>
-                <input id="qr" class="ui-input" type="file" accept="image/png,image/jpeg,image/webp" (change)="subirQr($event)" />
+                <span class="ui-etiqueta">QR de cobro del colegio <span class="ui-ayuda">(imagen, hasta 800 KB)</span></span>
+                <app-file-picker inputId="qr" label="Subir QR de cobro" hint="PNG, JPG o WEBP, hasta 800 KB" accept="image/png,image/jpeg,image/webp" [selectedName]="qrFileId() ? 'QR cargado' : ''" selectedHint="Elige otra imagen para reemplazarlo" [removable]="false" (filesSelected)="subirQr($event[0])" />
               </div>
             </div>
           }
@@ -234,8 +235,7 @@ export class PensionConfigComponent {
     this.metodos.update((lista) => (activa ? [...new Set([...lista, forma])] : lista.filter((f) => f !== forma)));
   }
 
-  async subirQr(evento: Event): Promise<void> {
-    const archivo = (evento.target as HTMLInputElement).files?.[0];
+  async subirQr(archivo: File): Promise<void> {
     if (!archivo) return;
     if (archivo.size > 800 * 1024) {
       this.avisos.error('El QR debe pesar menos de 800 KB.');

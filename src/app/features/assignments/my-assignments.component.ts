@@ -16,6 +16,7 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { subjectIcon } from '../../shared/ui/academic-icons';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ChildSelectorComponent } from '../../shared/ui/child-selector.component';
+import { FilePickerComponent } from '../../shared/ui/file-picker.component';
 import { getErrorMessage } from '../management/academics/academics.ui';
 import { fechaBolivia, horaBolivia } from '../../core/utils/bolivia-time';
 
@@ -27,7 +28,7 @@ const MAX_ARCHIVOS = 3; // por entrega (lo valida también el servidor)
 @Component({
   selector: 'app-my-assignments',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, PageHeaderComponent, EmptyStateComponent, DrawerComponent, ChildSelectorComponent],
+  imports: [FaIconComponent, PageHeaderComponent, EmptyStateComponent, DrawerComponent, ChildSelectorComponent, FilePickerComponent],
   templateUrl: './my-assignments.component.html',
   styleUrls: ['./my-assignments.component.css'],
 })
@@ -98,10 +99,7 @@ export class MyAssignmentsComponent {
     this.entregando.set(t);
   }
 
-  elegirArchivos(event: Event): void {
-    const entrada = event.target as HTMLInputElement;
-    const elegidos = [...(entrada.files ?? [])];
-    entrada.value = '';
+  elegirArchivos(elegidos: File[]): void {
     const grande = elegidos.find((f) => f.size > ENTREGA_MAX_MB * 1024 * 1024);
     if (grande) return this.avisos.error(`${grande.name} pesa más de ${ENTREGA_MAX_MB} MB.`);
     if (this.totalArchivos() + elegidos.length > MAX_ARCHIVOS) return this.avisos.error(`Puedes adjuntar hasta ${MAX_ARCHIVOS} archivos.`);

@@ -179,10 +179,6 @@
   resize: vertical;
 }
 
-.archivo {
-  padding-top: 8px;
-}
-
 .check {
   display: flex;
   align-items: center;

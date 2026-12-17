@@ -14,6 +14,7 @@ import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { getErrorMessage } from '../../management/academics/academics.ui';
 import { SELECT } from '../../../shared/ui/select.component';
+import { FilePickerComponent } from '../../../shared/ui/file-picker.component';
 
 export const ICONO_TEMA: Record<TipoTema, typeof faVideo> = { texto: faFileLines, video: faVideo, pdf: faFilePdf, enlace: faLink };
 
@@ -23,7 +24,7 @@ const TEMA_VACIO = { unidadId: '', titulo: '', tipo: 'texto' as TipoTema, conten
 // Editor del contenido del aula: unidades y temas, orden, borradores, bloqueo y copia a otros paralelos
 @Component({
   selector: 'app-teacher-content',
-  imports: [...SELECT, FaIconComponent, FormField, DrawerComponent, EmptyStateComponent],
+  imports: [...SELECT, FaIconComponent, FormField, DrawerComponent, EmptyStateComponent, FilePickerComponent],
   templateUrl: './teacher-content.component.html',
   styleUrls: ['./teacher-content.component.css'],
 })
@@ -157,10 +158,7 @@ export class TeacherContentComponent {
   readonly pdf = signal<File | null>(null);
   readonly pdfMaxMb = PDF_TEMA_MAX_MB;
 
-  elegirPdf(event: Event): void {
-    const entrada = event.target as HTMLInputElement;
-    const archivo = entrada.files?.[0] ?? null;
-    entrada.value = '';
+  elegirPdf(archivo: File): void {
     if (!archivo) return;
     if (archivo.type !== 'application/pdf') return this.avisos.error('El documento debe ser un PDF.');
     if (archivo.size > PDF_TEMA_MAX_MB * 1024 * 1024) return this.avisos.error(`El PDF debe pesar menos de ${PDF_TEMA_MAX_MB} MB.`);

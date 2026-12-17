@@ -81,8 +81,8 @@
         <textarea id="ent-texto" class="ui-input area" rows="5" placeholder="Escribe tu respuesta o un comentario para tu docente" [value]="texto()" (input)="texto.set($any($event.target).value)"></textarea>
       </div>
       <div class="ui-campo">
-        <label for="ent-archivo">Archivos <span class="ui-ayuda">(foto, PDF o documento · hasta {{ maxArchivos }}, de {{ maxMb }} MB cada uno)</span></label>
-        <input id="ent-archivo" type="file" multiple class="ui-input archivo-input" [disabled]="totalArchivos() >= maxArchivos" (change)="elegirArchivos($event)" />
+        <span class="ui-etiqueta">Archivos <span class="ui-ayuda">(foto, PDF o documento · hasta {{ maxArchivos }}, de {{ maxMb }} MB cada uno)</span></span>
+        <app-file-picker inputId="ent-archivo" label="Adjuntar archivos" [hint]="'Hasta ' + maxArchivos + ' archivos de ' + maxMb + ' MB cada uno'" [multiple]="true" [disabled]="totalArchivos() >= maxArchivos" (filesSelected)="elegirArchivos($event)" />
         @for (a of conservados(); track a.archivoId) {
           <span class="archivo"><fa-icon [icon]="faPaperclip" /> {{ a.nombre }} <button type="button" class="quitar" (click)="quitarConservado(a.archivoId)">Quitar</button></span>
         }

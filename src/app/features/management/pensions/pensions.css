@@ -225,17 +225,6 @@
   font-size: 13px;
 }
 
-.archivo-elegido {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-}
-
 .config {
   display: grid;
   gap: 16px;
