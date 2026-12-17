@@ -117,6 +117,10 @@ export class AcademicsService {
   addOfficialAreas(spaceId: number, nivel: Nivel): Observable<{ creadas: number; vinculadas: number }> {
     return this.api.http.post<{ creadas: number; vinculadas: number }>(this.api.url('materias/oficiales', spaceId), { nivel });
   }
+  // The school's subject for each SIE subject name of a level (links the official area or creates it)
+  subjectsFromSie(spaceId: number, nivel: Nivel, nombres: string[]): Observable<{ nombre: string; materiaId: number }[]> {
+    return this.api.http.post<{ nombre: string; materiaId: number }[]>(this.api.url('materias/sie', spaceId), { nivel, nombres });
+  }
   deleteSubject(subject: Materia): Observable<void> {
     return this.remove('materias', subject.id);
   }

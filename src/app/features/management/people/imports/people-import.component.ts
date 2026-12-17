@@ -24,7 +24,7 @@ import {
   MAX_ROWS_PER_SHEET,
   safeCsvCell,
 } from './import-workbook';
-import { readSieFile, sieToWorkbook, type SieCourse, type SieFile } from './sie-file';
+import { readSieFile, sieAssignments, sieToWorkbook, type SieAssignments, type SieCourse, type SieFile } from './sie-file';
 import { AcademicsService } from '../../../../services/academics.service';
 
 // About how long the server takes per person (account, record and enrollment), for the progress estimate
@@ -63,6 +63,9 @@ export class PeopleImportComponent {
   readonly preview = signal<ImportPreview | null>(null);
   // File of the Aulix extension for the SIE: what was read and the courses Aulix still lacks
   readonly sie = signal<{ file: SieFile; students: number; teachers: number; leftOut: number; missing: SieCourse[] } | null>(null);
+  // Result of assigning the SIE's subjects and teachers to the courses
+  readonly sieAssigned = signal<(SieAssignments & { done: number }) | null>(null);
+  readonly sieHasSubjects = computed(() => !!this.sie()?.file.cursos.some((c) => c.materias.length));
   readonly sieCourseLabel = (c: SieCourse) => courseLabel({ nivel: c.nivel, grado: c.grado, letra: c.paralelo, turno: c.turno });
   readonly workbook = signal<ImportWorkbook | null>(null);
   // Rows left out of the last saved load, to fix and save in a second round
@@ -258,6 +261,42 @@ export class PeopleImportComponent {
     this.busy.set(false);
     this.reviewPending.set(true);
     await this.retryReview();
+  }
+
+  // Creates the SIE's subjects of each level (linked to the official areas) and assigns each teacher, as in the SIE.
+  // Needs the teachers already saved in Aulix; never replaces a teacher the school already chose.
+  async assignSieSubjects(): Promise<void> {
+    const sie = this.sie(),
+      year = this.selectedYear(),
+      spaceId = this.session.activeSpace()?.id;
+    if (!sie || !year || !spaceId || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      const subjects = new Map<string, number>();
+      for (const nivel of ['inicial', 'primaria', 'secundaria'] as const) {
+        const nombres = [...new Set(sie.file.cursos.filter((c) => c.nivel === nivel).flatMap((c) => c.materias.map((m) => m.nombre)))];
+        if (!nombres.length) continue;
+        for (const found of await firstValueFrom(this.academics.subjectsFromSie(spaceId, nivel, nombres)))
+          subjects.set(`${nivel}|${found.nombre}`, found.materiaId);
+      }
+      const [groups, teachers, existing] = await Promise.all([
+        firstValueFrom(this.academics.getClassGroups(spaceId, year.id)),
+        firstValueFrom(this.academics.getTeachers(spaceId)),
+        firstValueFrom(this.academics.getAllocations(spaceId, year.id)),
+      ]);
+      const plan = sieAssignments(sie.file, groups, (nivel, nombre) => subjects.get(`${nivel}|${nombre.replace(/\s+/g, ' ').trim()}`), teachers, existing);
+      let done = 0;
+      for (const row of plan.assign) {
+        await firstValueFrom(this.academics.assignTeacher(spaceId, year.id, row.paraleloId, row.materiaId, row.docenteId));
+        done++;
+      }
+      this.sieAssigned.set({ ...plan, done });
+    } catch (error) {
+      this.error.set(readApiError(error).message);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   async retryReview(): Promise<void> {
@@ -502,6 +541,7 @@ export class PeopleImportComponent {
   private reset(): void {
     this.preview.set(null);
     this.sie.set(null);
+    this.sieAssigned.set(null);
     this.workbook.set(null);
     this.filename.set('');
     this.cellIssues.set([]);

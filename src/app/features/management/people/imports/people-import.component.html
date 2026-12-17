@@ -140,6 +140,35 @@
         Crear {{ s.missing.length === 1 ? 'el curso' : 'los ' + s.missing.length + ' cursos' }} en {{ selectedYear()?.anio }}
       </button>
     }
+    @if (sieHasSubjects()) {
+      <div class="sie-materias">
+        <h3>Materias y docentes de cada curso</h3>
+        @if (sieAssigned(); as r) {
+          <p>
+            {{ r.done }} {{ r.done === 1 ? 'materia quedó asignada' : 'materias quedaron asignadas' }} con su docente, como en el SIE.
+            @if (r.kept) {
+              <span pTooltip="Esas materias ya tenían docente en Aulix: no se cambiaron." tooltipPosition="top">{{ r.kept }} ya tenían docente.</span>
+            }
+            @if (r.withoutTeacher) {
+              {{ r.withoutTeacher }} {{ r.withoutTeacher === 1 ? 'no tiene' : 'no tienen' }} docente en el SIE.
+            }
+          </p>
+          @if (r.unknownTeachers.length) {
+            <p class="ui-aviso">
+              No encontramos en Aulix a {{ r.unknownTeachers.join(', ') }}. Guárdalos como docentes y vuelve a asignar.
+            </p>
+          }
+          @if (r.missingCourses) {
+            <p class="ui-aviso">{{ r.missingCourses }} {{ r.missingCourses === 1 ? 'curso no está' : 'cursos no están' }} en Aulix: créalos y vuelve a asignar.</p>
+          }
+        } @else {
+          <p>Después de guardar a los docentes, Aulix crea las materias del SIE (unidas a las áreas oficiales) y asigna a cada docente en su curso. No cambia lo que ya asignaste.</p>
+        }
+        <button type="button" class="ui-btn ui-btn--secundario" [disabled]="busy()" (click)="assignSieSubjects()">
+          {{ sieAssigned() ? 'Volver a asignar' : 'Asignar materias y docentes' }}
+        </button>
+      </div>
+    }
   </section>
 }
 

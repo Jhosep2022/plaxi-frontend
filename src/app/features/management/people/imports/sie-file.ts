@@ -126,3 +126,81 @@ export function sieToWorkbook(file: SieFile, yearId: number, groups: ImportClass
     leftOut,
   };
 }
+
+// ---------- Subjects and teachers of each course ----------
+
+interface SieGroup {
+  id: number;
+  nivel: string;
+  grado: number;
+  letra: string;
+  turno: string;
+}
+interface SieTeacherInAulix {
+  id: number;
+  nombre: string;
+  ci: string;
+  activo: boolean;
+}
+export interface SieAssignments {
+  assign: { paraleloId: number; materiaId: number; docenteId: number }[];
+  kept: number; // the school already chose a teacher for that subject and course
+  withoutTeacher: number; // the SIE has no teacher for that subject yet
+  unknownTeachers: string[]; // names in the SIE that are not a teacher in Aulix
+  missingCourses: number;
+}
+
+const palabras = (value: string) => plain(value).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+
+// The SIE shows the teacher as a name (and sometimes the CI): it is the active Aulix teacher with the same
+// CI, or the only one whose words are all in that text (surnames and names in any order)
+export function findTeacher<T extends SieTeacherInAulix>(sieName: string, teachers: T[]): T | undefined {
+  const words = new Set(palabras(sieName));
+  const active = teachers.filter((t) => t.activo);
+  const byCi = active.filter((t) => t.ci && words.has(plain(t.ci).replace(/[^a-z0-9]+/g, '')));
+  if (byCi.length === 1) return byCi[0];
+  const byName = active.filter((t) => {
+    const own = palabras(t.nombre);
+    return own.length >= 2 && own.every((w) => words.has(w));
+  });
+  return byName.length === 1 ? byName[0] : undefined;
+}
+
+// Which subject × course × teacher to assign: never replaces a teacher the school already chose
+export function sieAssignments(
+  file: SieFile,
+  groups: SieGroup[],
+  subjectOf: (nivel: string, nombre: string) => number | undefined,
+  teachers: SieTeacherInAulix[],
+  existing: { paraleloId: number; materiaId: number }[],
+): SieAssignments {
+  const result: SieAssignments = { assign: [], kept: 0, withoutTeacher: 0, unknownTeachers: [], missingCourses: 0 };
+  for (const curso of file.cursos) {
+    if (!curso.materias.length) continue;
+    const group = groups.find((g) => sameCourse(g, curso));
+    if (!group) {
+      result.missingCourses++;
+      continue;
+    }
+    for (const materia of curso.materias) {
+      const materiaId = subjectOf(curso.nivel, materia.nombre);
+      if (!materiaId) continue;
+      if (!materia.docente) {
+        result.withoutTeacher++;
+        continue;
+      }
+      if (existing.some((a) => a.paraleloId === group.id && a.materiaId === materiaId)) {
+        result.kept++;
+        continue;
+      }
+      const teacher = findTeacher(materia.docente, teachers);
+      if (!teacher) {
+        const name = titulo(materia.docente);
+        if (!result.unknownTeachers.includes(name)) result.unknownTeachers.push(name);
+        continue;
+      }
+      result.assign.push({ paraleloId: group.id, materiaId, docenteId: teacher.id });
+    }
+  }
+  return result;
+}

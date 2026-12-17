@@ -381,3 +381,19 @@ p {
 .sie-carga .ui-btn {
   justify-self: start;
 }
+
+.sie-materias {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.sie-materias h3,
+.sie-materias p {
+  margin: 0;
+}
+
+.sie-materias .ui-btn {
+  justify-self: start;
+}
