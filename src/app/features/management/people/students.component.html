@@ -116,7 +116,11 @@
                 </div>
               </td>
               <td>
-                {{ e.ci }}
+                @if (e.ci) {
+                  {{ e.ci }}
+                } @else {
+                  <span class="ui-badge tono-crema" pTooltip="Se cargó con su RUDE desde el SIE. Completa el CI desde su ficha." tooltipPosition="top">Falta el CI</span>
+                }
                 @if (e.rude) {
                   <br /><small class="rude" pTooltip="RUDE: código del estudiante en el SIE del Ministerio de Educación." tooltipPosition="top">RUDE {{ e.rude }}</small>
                 }
@@ -234,7 +238,7 @@
     </div>
     <div class="ui-fila">
       <div class="ui-campo">
-        <label for="est-ci">CI</label>
+        <label for="est-ci">CI <span class="ui-ayuda" pTooltip="Si todavía no tiene CI, basta con el RUDE. Completa el CI cuando lo tenga." tooltipPosition="top">(o el RUDE)</span></label>
         <input
           id="est-ci"
           class="ui-input"

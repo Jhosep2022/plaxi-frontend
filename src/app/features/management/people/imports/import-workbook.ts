@@ -100,7 +100,7 @@ export async function createImportTemplate(groups: ImportClassGroup[], year: num
   [
     `Aulix · Carga de personas · Gestión ${year}`,
     '',
-    'Solo las columnas en verde son obligatorias: nombres, primer apellido, CI y curso. Lo demás puede quedar vacío.',
+    'Solo las columnas en verde son obligatorias: nombres, primer apellido, CI y curso. Un estudiante sin CI puede ir con su RUDE. Lo demás puede quedar vacío.',
     'Curso: elígelo de la lista. También entendemos «3ro A secundaria» o «3° A tarde» si lo pegas desde otra planilla.',
     'Tutor (opcional): escribe al padre, madre o tutor en la misma fila del estudiante. Para hermanos, repite sus datos.',
     'Hoja Padres: solo si un estudiante tiene un segundo tutor o si cargas padres de estudiantes ya registrados.',

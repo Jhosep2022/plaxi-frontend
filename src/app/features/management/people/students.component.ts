@@ -215,7 +215,12 @@ export class StudentsComponent {
     required(s.firstSurname, { message: 'Escribe el primer apellido.' });
     maxLength(s.firstSurname, 40);
     maxLength(s.secondSurname, 40);
-    required(s.ci, { message: 'El CI es obligatorio.' });
+    // A student loaded from the SIE may have only the RUDE: the CI is completed later
+    validate(s.ci, ({ value, valueOf }) =>
+      !value().trim() && !valueOf(s.rude).replace(/\s/g, '')
+        ? { kind: 'required', message: 'Escribe el CI o el RUDE.' }
+        : undefined,
+    );
     pattern(s.ci, PATRON_CI, {
       message: 'Solo números (con complemento opcional, ej. 9123456-1A).',
     });
