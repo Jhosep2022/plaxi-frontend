@@ -5,6 +5,16 @@
     titulo="Materias"
     descripcion="Materias que se dictan en cada nivel, con sus horas semanales. Los horarios usan estas horas para repartir las clases."
   >
+    <button
+      type="button"
+      class="ui-btn ui-btn--secundario"
+      [disabled]="agregandoOficiales()"
+      (click)="agregarOficiales()"
+      pTooltip="Crea las áreas del currículo del Ministerio de Educación para este nivel, con sus nombres oficiales. Las que ya tienes con el mismo nombre solo se marcan como oficiales."
+      tooltipPosition="bottom"
+    >
+      <fa-icon [icon]="faLandmark" /> Áreas del Ministerio
+    </button>
     <button type="button" class="ui-btn" (click)="nuevo()">
       <fa-icon [icon]="faPlus" /> Nueva materia
     </button>
@@ -36,8 +46,11 @@
       <app-empty-state
         [icono]="faBook"
         titulo="Este nivel todavía no tiene materias"
-        texto="Agrega las materias que se dictan en este nivel."
+        texto="Agrega las áreas oficiales del Ministerio con un clic o crea tus propias materias."
       >
+        <button type="button" class="ui-btn ui-btn--secundario" [disabled]="agregandoOficiales()" (click)="agregarOficiales()">
+          <fa-icon [icon]="faLandmark" /> Áreas del Ministerio
+        </button>
         <button type="button" class="ui-btn" (click)="nuevo()">
           <fa-icon [icon]="faPlus" /> Nueva materia
         </button>
@@ -63,6 +76,9 @@
                       ><fa-icon [icon]="subjectIcon(materia.icono)"
                     /></span>
                     <strong>{{ materia.nombre }}</strong>
+                    @if (materia.areaOficial) {
+                      <span class="ui-badge tono-azul" pTooltip="Área del currículo del Ministerio: sale en la libreta en su campo y en el orden oficial." tooltipPosition="top">Oficial</span>
+                    }
                   </div>
                 </td>
                 <td>{{ materia.horasSemanales }} h</td>

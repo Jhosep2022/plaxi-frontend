@@ -188,3 +188,129 @@ tfoot th {
   font-size: 11px;
   color: var(--muted);
 }
+
+/* ---------- Libreta en formato oficial ---------- */
+.formato {
+  margin-bottom: 12px;
+}
+
+.libreta {
+  color: var(--dark-blue);
+}
+
+.libreta-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--dark-blue);
+}
+
+.libreta-encabezado div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.libreta-encabezado strong {
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+
+.libreta-encabezado span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.libreta-datos,
+.libreta-notas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.libreta-datos {
+  margin: 14px 0;
+}
+
+.libreta-datos th,
+.libreta-datos td,
+.libreta-notas th,
+.libreta-notas td {
+  border: 1px solid var(--border, #d5dbe5);
+  padding: 6px 8px;
+}
+
+.libreta-datos th {
+  width: 1%;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  background: var(--page-bg);
+}
+
+.libreta-notas th {
+  font-size: 11px;
+  text-transform: uppercase;
+  background: var(--page-bg);
+  text-align: center;
+}
+
+.libreta-notas td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.libreta-notas .izq {
+  text-align: left;
+}
+
+.libreta-notas .campo td {
+  text-align: left;
+  font-weight: bold;
+  font-size: 12px;
+  text-transform: uppercase;
+  background: var(--page-bg);
+}
+
+.libreta-notas .anual {
+  font-weight: bold;
+}
+
+.libreta-notas .literal {
+  text-align: left;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.libreta-notas .reprobada {
+  color: #c0392b;
+}
+
+.libreta-notas .provisional {
+  font-style: italic;
+  color: var(--muted);
+}
+
+.libreta-pie .resultado {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+
+.libreta-pie .ok {
+  color: var(--dark-blue);
+}
+
+.libreta-pie .mal {
+  color: #c0392b;
+}
+
+.libreta-pie .escala {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11px;
+  color: var(--muted);
+}

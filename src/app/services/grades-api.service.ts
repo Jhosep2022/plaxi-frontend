@@ -96,17 +96,21 @@ export interface EncabezadoInstitucion {
   nombre: string;
   codigoSie: string;
   logoArchivoId: number | null;
+  dependencia?: string;
+  departamento?: string;
+  director?: string;
 }
 
 export interface Boletin {
   institucion: EncabezadoInstitucion;
   estudiante: { id: number; nombre: string; ci: string; rude?: string };
   paralelo: string | null;
+  curso?: { nivel: string; grado: number; letra: string; turno: string } | null;
   gestion: { anio: number; periodos: string[] };
   cerrados: number[];
   notaMaxima: number;
   notaAprobacion: number;
-  filas: { materia: MateriaResumen; docente: string | null; periodos: (number | null)[]; anual: number | null; aprueba: boolean | null }[];
+  filas: { materia: MateriaResumen; campo?: string | null; docente: string | null; periodos: (number | null)[]; anual: number | null; aprueba: boolean | null }[];
   promedioGeneral: number | null;
 }
 

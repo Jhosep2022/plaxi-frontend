@@ -14,6 +14,7 @@ import {
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
   faBook,
+  faLandmark,
   faPen,
   faPlus,
   faTrash,
@@ -33,6 +34,7 @@ import { EmptyStateComponent } from '../../../../shared/ui/empty-state.component
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
 import { SUBJECT_ICONS, subjectIcon, getErrorMessage } from '../academics.ui';
 import { SELECT } from '../../../../shared/ui/select.component';
+import { Tooltip } from 'primeng/tooltip';
 
 const TONOS: { id: Tono; label: string }[] = [
   { id: 'lima', label: 'Lima' },
@@ -54,6 +56,7 @@ const MATERIA_VACIA = {
   imports: [
     ...SELECT,
     FaIconComponent,
+    Tooltip,
     FormField,
     ApiLoadStateComponent,
     PageHeaderComponent,
@@ -76,6 +79,8 @@ export class SubjectsComponent {
   readonly faPen = faPen;
   readonly faTrash = faTrash;
   readonly faBook = faBook;
+  readonly faLandmark = faLandmark;
+  readonly agregandoOficiales = signal(false);
 
   readonly materias = rxResource({
     stream: () => this.academico.getSubjects(this.espacioId),
@@ -167,6 +172,22 @@ export class SubjectsComponent {
         this.guardando.set(false);
       }
     });
+  }
+
+  async agregarOficiales(): Promise<void> {
+    const nivel = this.nivel();
+    this.agregandoOficiales.set(true);
+    try {
+      const { creadas, vinculadas } = await firstValueFrom(this.academico.addOfficialAreas(this.espacioId, nivel));
+      const nombre = this.niveles.find((n) => n.id === nivel)?.label ?? nivel;
+      if (!creadas && !vinculadas) this.avisos.success(`${nombre} ya tiene todas las áreas del Ministerio.`);
+      else this.avisos.success(`${nombre}: ${creadas} áreas creadas${vinculadas ? ` y ${vinculadas} materias marcadas como oficiales` : ''}. Revisa sus horas semanales.`);
+      this.materias.reload();
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    } finally {
+      this.agregandoOficiales.set(false);
+    }
   }
 
   async eliminar(materia: Materia): Promise<void> {

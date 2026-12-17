@@ -109,6 +109,7 @@ export interface Materia {
   horasSemanales: number;
   icono: IconoMateria;
   tono: Tono;
+  areaOficial?: string; // área del Ministerio ('' si es propia del colegio)
 }
 
 // ---------- Docentes y asignaciones ----------

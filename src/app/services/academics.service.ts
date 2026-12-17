@@ -6,6 +6,7 @@ import {
   Docente,
   Gestion,
   Materia,
+  Nivel,
   Paralelo,
 } from '../core/models/academics.model';
 import { SchoolApiService } from '../core/api/school-api.service';
@@ -111,6 +112,10 @@ export class AcademicsService {
       icono: subject.icono,
       tono: subject.tono,
     });
+  }
+  // Agrega las áreas del Ministerio del nivel que el colegio todavía no tiene
+  addOfficialAreas(spaceId: number, nivel: Nivel): Observable<{ creadas: number; vinculadas: number }> {
+    return this.api.http.post<{ creadas: number; vinculadas: number }>(this.api.url('materias/oficiales', spaceId), { nivel });
   }
   deleteSubject(subject: Materia): Observable<void> {
     return this.remove('materias', subject.id);
