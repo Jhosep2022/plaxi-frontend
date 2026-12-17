@@ -56,7 +56,7 @@
     <fa-icon [icon]="faMagnifyingGlass" />
     <input
       class="ui-input"
-      placeholder="Buscar por nombre o CI"
+      placeholder="Buscar por nombre, CI o RUDE"
       [value]="busqueda()"
       (input)="busqueda.set($any($event.target).value)"
       aria-label="Buscar estudiante"
@@ -96,7 +96,7 @@
         <thead>
           <tr>
             <th>Estudiante</th>
-            <th>CI</th>
+            <th>CI / RUDE</th>
             <th>Curso</th>
             <th>Padres / tutores</th>
             <th>Cuenta</th>
@@ -115,7 +115,12 @@
                   </div>
                 </div>
               </td>
-              <td>{{ e.ci }}</td>
+              <td>
+                {{ e.ci }}
+                @if (e.rude) {
+                  <br /><small class="rude" pTooltip="RUDE: código del estudiante en el SIE del Ministerio de Educación." tooltipPosition="top">RUDE {{ e.rude }}</small>
+                }
+              </td>
               <td>
                 @if (e.paraleloId) {
                   <span class="ui-badge tono-lima">{{ cursoDe(e) }}</span>
@@ -242,6 +247,25 @@
           }}</span>
         }
       </div>
+      <div class="ui-campo">
+        <label for="est-rude"
+          >RUDE <span class="ui-ayuda" pTooltip="Registro Único de Estudiantes: el código del estudiante en el SIE del Ministerio. Está en su libreta y no cambia aunque cambie de colegio." tooltipPosition="top">(opcional, ¿qué es?)</span></label
+        >
+        <input
+          id="est-rude"
+          class="ui-input"
+          inputmode="numeric"
+          placeholder="Ej. 709600352018007"
+          [formField]="formulario.rude"
+        />
+        @if (formulario.rude().touched() && formulario.rude().invalid()) {
+          <span class="ui-error">{{
+            formulario.rude().errors()[0].message
+          }}</span>
+        }
+      </div>
+    </div>
+    <div class="ui-fila">
       <div class="ui-campo">
         <label for="est-nac">Fecha de nacimiento</label>
         <input

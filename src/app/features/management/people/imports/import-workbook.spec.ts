@@ -21,12 +21,13 @@ describe('Aulix Excel template', () => {
       '1° Primaria B · Tarde',
       '3° Secundaria A · Mañana',
     ]);
-    expect(students.getCell('E2').dataValidation.formulae).toEqual(['aulix_cursos']);
-    expect(students.getCell('E2001').dataValidation.formulae).toEqual(['aulix_cursos']);
-    expect(students.getCell('E1').value).toBe('Curso');
+    expect(students.getCell('F2').dataValidation.formulae).toEqual(['aulix_cursos']);
+    expect(students.getCell('F2001').dataValidation.formulae).toEqual(['aulix_cursos']);
+    expect(students.getCell('E1').value).toBe('RUDE');
+    expect(students.getCell('F1').value).toBe('Curso');
     // Required headers are lime; optional ones dark
     expect((students.getCell('A1').fill as { fgColor: { argb: string } }).fgColor.argb).toBe('FFBCCF4E');
-    expect((students.getCell('F1').fill as { fgColor: { argb: string } }).fgColor.argb).toBe('FF10102B');
+    expect((students.getCell('E1').fill as { fgColor: { argb: string } }).fgColor.argb).toBe('FF10102B');
   });
 
   it('builds the same course label the API reads', () => {
@@ -37,15 +38,17 @@ describe('Aulix Excel template', () => {
     const book = await load(await createImportTemplate(groups, 2027));
     const sheet = book.getWorksheet('Estudiantes')!;
     sheet.getCell('A2').value = { richText: [{ text: 'Ana ' }, { text: 'María', font: { bold: true } }] };
-    sheet.getCell('H2').value = { text: 'ana@example.test', hyperlink: 'mailto:ana@example.test' };
-    sheet.getCell('F2').value = '20/02/2018';
-    sheet.getCell('G2').value = '+591 7123-4567';
-    sheet.getCell('K2').value = '99887766';
-    sheet.getCell('M2').value = 'Madre';
+    sheet.getCell('E2').value = '7096 0035 2018 007';
+    sheet.getCell('I2').value = { text: 'ana@example.test', hyperlink: 'mailto:ana@example.test' };
+    sheet.getCell('G2').value = '20/02/2018';
+    sheet.getCell('H2').value = '+591 7123-4567';
+    sheet.getCell('L2').value = '99887766';
+    sheet.getCell('N2').value = 'Madre';
     const [student] = (await readImportWorkbook(await write(book), 12)).students;
     expect(student).toEqual(
       jasmine.objectContaining({
         nombres: 'Ana María',
+        rude: '709600352018007',
         correo: 'ana@example.test',
         fechaNacimiento: '2018-02-20',
         telefono: '71234567',
@@ -102,7 +105,7 @@ describe('Aulix Excel template', () => {
 
   it('preserves leading zeros and actual Excel row numbers across empty rows', async () => {
     const book = await load(await createImportTemplate(groups, 2027));
-    book.getWorksheet('Estudiantes')!.getRow(4).values = ['Ana', 'López', '', '00123456', '1° Primaria A · Mañana'];
+    book.getWorksheet('Estudiantes')!.getRow(4).values = ['Ana', 'López', '', '00123456', '', '1° Primaria A · Mañana'];
     const [student] = (await readImportWorkbook(await write(book), 12)).students;
     expect(student).toEqual(jasmine.objectContaining({ _row: 4, ci: '00123456', curso: '1° Primaria A · Mañana' }));
   });

@@ -49,7 +49,7 @@ import { NotificationService } from '../../../shared/ui/notification.service';
 import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
 import { getErrorMessage } from '../academics/academics.ui';
-import { PATRON_CI } from './people.ui';
+import { PATRON_CI, PATRON_RUDE } from './people.ui';
 import { SELECT } from '../../../shared/ui/select.component';
 
 const ESTUDIANTE_VACIO = {
@@ -58,6 +58,7 @@ const ESTUDIANTE_VACIO = {
   firstSurname: '',
   secondSurname: '',
   ci: '',
+  rude: '',
   fechaNacimiento: '',
   paraleloId: '0',
 };
@@ -189,7 +190,8 @@ export class StudentsComponent {
         (e) =>
           !texto ||
           e.nombre.toLowerCase().includes(texto) ||
-          e.ci.includes(texto),
+          e.ci.includes(texto) ||
+          !!e.rude?.includes(texto),
       );
   });
 
@@ -216,6 +218,13 @@ export class StudentsComponent {
     required(s.ci, { message: 'El CI es obligatorio.' });
     pattern(s.ci, PATRON_CI, {
       message: 'Solo números (con complemento opcional, ej. 9123456-1A).',
+    });
+    // Copied from the libreta it may come with spaces: they are removed when saving
+    validate(s.rude, ({ value }) => {
+      const rude = value().replace(/\s/g, '');
+      return rude && !PATRON_RUDE.test(rude)
+        ? { kind: 'rude', message: 'Solo números, normalmente 15. Cópialo de la libreta o del SIE.' }
+        : undefined;
     });
     required(s.fechaNacimiento, { message: 'Indica la fecha de nacimiento.' });
     validate(s.fechaNacimiento, ({ value }) => {
@@ -253,6 +262,7 @@ export class StudentsComponent {
       nombre: e.nombre,
       ...personNameFields(e),
       ci: e.ci,
+      rude: e.rude ?? '',
       fechaNacimiento: e.fechaNacimiento,
       paraleloId: String(e.paraleloId),
     });
@@ -266,6 +276,7 @@ export class StudentsComponent {
         const saved = await firstValueFrom(
           this.personas.guardarEstudiante({
             ...m,
+            rude: m.rude.replace(/\s/g, ''),
             nombre: personFullName(m),
             paraleloId: Number(m.paraleloId),
             id: this.editando()?.id,

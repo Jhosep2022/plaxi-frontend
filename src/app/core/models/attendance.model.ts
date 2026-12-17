@@ -20,6 +20,7 @@ export interface Estudiante {
   avatar?: string | null; // de su cuenta (elegido o automático)
   paraleloId: number;
   ci: string;
+  rude?: string; // Registro Único de Estudiantes del SIE ('' si aún no se cargó)
   fechaNacimiento: string; // YYYY-MM-DD
   // Retirado en la gestión activa: su inscripción, notas y asistencia se conservan
   retiro?: RetiroEstudiante | null;

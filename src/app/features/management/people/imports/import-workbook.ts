@@ -17,6 +17,7 @@ const sheets = [
       ['Primer apellido', 'primerApellido', true],
       ['Segundo apellido', 'segundoApellido'],
       ['CI', 'ci', true],
+      ['RUDE', 'rude'],
       ['Curso', 'curso', true],
       ['Fecha de nacimiento', 'fechaNacimiento'],
       ['Celular', 'telefono'],
@@ -269,6 +270,7 @@ export function normalizeImportValue(key: string, value: string): string {
       .trim()
       .replace(/[\s().-]/g, '')
       .replace(/^(?:\+591|00591)(?=\d{8}$)/, '');
+  if (key === 'rude') return value.replace(/\s/g, '');
   if (key === 'fechaNacimiento') {
     const parts = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(value.trim());
     if (parts) return `${parts[3]}-${parts[2].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;

@@ -44,6 +44,7 @@ interface ApiPerson {
   primerApellido: string;
   segundoApellido: string;
   ci: string;
+  rude?: string;
   correo: string;
   telefono: string;
   activa: boolean;
@@ -90,6 +91,7 @@ const toStudent = (person: ApiPerson): Estudiante => ({
   nombre: person.nombre,
   ...namesOf(person),
   ci: person.ci,
+  rude: person.rude ?? '',
   fechaNacimiento: person.fechaNacimiento ?? '',
   paraleloId: person.paraleloId ?? 0,
   retiro: person.retiro ?? null,
@@ -206,6 +208,7 @@ export class PeopleService {
   ): Observable<Estudiante & { temporaryPassword?: string; usuario?: string }> {
     return this.save('estudiantes', person.id, {
       ...this.fields(person),
+      ...(person.rude === undefined ? {} : { rude: person.rude }),
       fechaNacimiento: person.fechaNacimiento,
       paraleloId: person.paraleloId || null,
     }).pipe(

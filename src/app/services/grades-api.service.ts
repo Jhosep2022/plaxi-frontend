@@ -100,7 +100,7 @@ export interface EncabezadoInstitucion {
 
 export interface Boletin {
   institucion: EncabezadoInstitucion;
-  estudiante: { id: number; nombre: string; ci: string };
+  estudiante: { id: number; nombre: string; ci: string; rude?: string };
   paralelo: string | null;
   gestion: { anio: number; periodos: string[] };
   cerrados: number[];

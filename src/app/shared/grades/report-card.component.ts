@@ -37,6 +37,7 @@ import { subjectIcon } from '../ui/academic-icons';
 
       <dl class="datos">
         <div><dt>Estudiante</dt><dd>{{ b.estudiante.nombre }}</dd></div>
+        @if (b.estudiante.rude) { <div><dt>RUDE</dt><dd>{{ b.estudiante.rude }}</dd></div> }
         <div><dt>Curso</dt><dd>{{ b.paralelo ?? '—' }}</dd></div>
         <div><dt>Escala</dt><dd>Sobre {{ b.notaMaxima }} · aprueba con {{ b.notaAprobacion }}</dd></div>
         <div><dt>Emitido</dt><dd>{{ emitido }}</dd></div>
