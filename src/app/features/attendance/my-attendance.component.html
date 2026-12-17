@@ -114,6 +114,35 @@
           </ul>
           <app-pagination label="Páginas de materias" [pageCount]="subjectsView.pageCount()" [(page)]="subjectsView.page" />
         </section>
+        @if (esPadre) {
+          <!-- Licencias -->
+          <section class="ui-card">
+            <h2><fa-icon [icon]="faCalendarCheck" /> Licencias</h2>
+            <app-list-search label="Buscar licencia" [(value)]="leavesView.query" [count]="leavesView.filtered().length" [total]="licencias().length" units="licencias" />
+            <ul class="licencias">
+              @for (l of leavesView.visible(); track l.id) {
+                <li>
+                  <div class="linea">
+                    <strong>{{ rango(l.desde, l.hasta) }}</strong>
+                    <span class="ui-badge" [class]="'licencia-' + l.estado">{{ estadoLicenciaLabel(l.estado) }}</span>
+                  </div>
+                  <span>{{ l.motivo }}</span>
+                  @if (l.archivoId) {
+                    <button type="button" class="respaldo-ver" (click)="verRespaldo(l.archivoId)"><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</button>
+                  } @else if (l.archivo) {
+                    <small><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</small>
+                  }
+                  @if (l.respuesta) {
+                    <small class="respuesta">Dirección: {{ l.respuesta }}</small>
+                  }
+                </li>
+              } @empty {
+                <li class="vacio">{{ leavesView.query() ? 'No hay licencias que coincidan.' : 'No has solicitado licencias.' }}</li>
+              }
+            </ul>
+            <app-pagination label="Páginas de licencias" [pageCount]="leavesView.pageCount()" [(page)]="leavesView.page" />
+          </section>
+        }
       </div>
 
       <div class="columna">
@@ -138,38 +167,6 @@
               }
             </ul>
             <app-pagination label="Páginas de avisos" [pageCount]="alertsView.pageCount()" [(page)]="alertsView.page" />
-          </section>
-
-          <!-- Licencias -->
-          <section class="ui-card">
-            <h2><fa-icon [icon]="faCalendarCheck" /> Licencias</h2>
-            <app-list-search label="Buscar licencia" [(value)]="leavesView.query" [count]="leavesView.filtered().length" [total]="licencias().length" units="licencias" />
-            <ul class="licencias">
-              @for (l of leavesView.visible(); track l.id) {
-                <li>
-                  <div class="linea">
-                    <strong>{{ rango(l.desde, l.hasta) }}</strong>
-                    <span class="ui-badge" [class]="'licencia-' + l.estado">{{
-                      estadoLicenciaLabel(l.estado)
-                    }}</span>
-                  </div>
-                  <span>{{ l.motivo }}</span>
-                  @if (l.archivoId) {
-                    <button type="button" class="respaldo-ver" (click)="verRespaldo(l.archivoId)"><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</button>
-                  } @else if (l.archivo) {
-                    <small><fa-icon [icon]="faPaperclip" /> {{ l.archivo }}</small>
-                  }
-                  @if (l.respuesta) {
-                    <small class="respuesta"
-                      >Dirección: {{ l.respuesta }}</small
-                    >
-                  }
-                </li>
-              } @empty {
-                <li class="vacio">{{ leavesView.query() ? 'No hay licencias que coincidan.' : 'No has solicitado licencias.' }}</li>
-              }
-            </ul>
-            <app-pagination label="Páginas de licencias" [pageCount]="leavesView.pageCount()" [(page)]="leavesView.page" />
           </section>
         }
         <!-- Recent days stay in the right column for both parents and students. -->
