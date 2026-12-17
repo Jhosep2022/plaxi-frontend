@@ -91,6 +91,12 @@ export function navegacion(tipo: SpaceType, rol: SpaceRole, schoolType: SchoolTy
       item('Pensiones', faFileSignature, `${rol}/pensiones`),
     ] }] });
   }
+  // The parent sees their children's school fees in private schools (never the student)
+  if (tipo === 'colegio' && schoolType !== 'fiscal' && rol === 'padre') {
+    modulos.splice(modulos.length - 1, 0, { id: 'pagos', label: 'Pagos', icon: faFileSignature, sections: [{ items: [
+      item('Pagos', faFileSignature, 'padre/pagos'),
+    ] }] });
+  }
   return [...modulos, CUENTA];
 }
 

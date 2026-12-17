@@ -26,5 +26,8 @@ describe('pensions navigation', () => {
     for (const role of ['padre', 'docente', 'estudiante'] as const) expect(routes('colegio', role, 'privado').some((route) => route.endsWith('/pensiones'))).toBe(false);
     expect(routes('colegio', 'direccion', 'fiscal')).not.toContain('direccion/pensiones');
     expect(routes('academia', 'direccion', 'privado')).not.toContain('direccion/pensiones');
+    expect(routes('colegio', 'padre', 'privado')).toContain('padre/pagos');
+    expect(routes('colegio', 'padre', 'fiscal')).not.toContain('padre/pagos');
+    expect(routes('colegio', 'estudiante', 'privado').some((route) => route.endsWith('/pagos'))).toBe(false);
   });
 });

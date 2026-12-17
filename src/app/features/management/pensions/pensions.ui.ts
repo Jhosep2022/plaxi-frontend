@@ -14,7 +14,10 @@ export function aCentavos(texto: string | number | null | undefined): number | n
   return Math.round(numero * 100);
 }
 
-export const fecha = (iso: string): string => iso.slice(0, 10).split('-').reverse().join('/');
+const diaBolivia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+// "2026-03-10" or a timestamp (shown on its Bolivian calendar day) → "10/03/2026"
+export const fecha = (iso: string): string => (iso.length > 10 ? diaBolivia.format(new Date(iso)) : iso).slice(0, 10).split('-').reverse().join('/');
 
 export const hoyEnBolivia = (): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/La_Paz', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
