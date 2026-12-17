@@ -224,6 +224,11 @@
             <fa-icon [icon]="faWandMagicSparkles" /> Repartir fechas
           </button>
         </div>
+        @if (calendario(); as cal) {
+          <p class="ui-ayuda">Fechas del calendario escolar oficial ({{ cal.norma }}). El descanso pedagógico va del {{ cal.descanso.inicio | date: 'd/M' }} al {{ cal.descanso.fin | date: 'd/M' }}.</p>
+        } @else {
+          <p class="ui-ayuda">Fechas estimadas: el Ministerio publica el calendario de cada año en enero. Revísalas cuando salga la resolución.</p>
+        }
 
         @for (p of formulario.periodos; track $index) {
           <div class="periodo-form">

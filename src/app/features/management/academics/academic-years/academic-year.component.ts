@@ -1,5 +1,6 @@
 import { ApiLoadStateComponent } from '../../../../shared/ui/api-load-state.component';
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -36,13 +37,17 @@ import { EmptyStateComponent } from '../../../../shared/ui/empty-state.component
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
 import { getErrorMessage } from '../academics.ui';
 import { SELECT } from '../../../../shared/ui/select.component';
+import { calendarioOficial } from './official-calendar';
 
 const DIA = 24 * 60 * 60 * 1000;
 const aFecha = (texto: string) => new Date(`${texto}T00:00:00`);
 const aTexto = (fecha: Date) => fecha.toISOString().slice(0, 10);
 
-// Reparte el año escolar (2 feb – 4 dic) en periodos de igual duración
+// Trimestres: las fechas del calendario oficial del Ministerio si ya salió;
+// si no (u otra modalidad), reparte el año escolar (2 feb – 4 dic) en periodos de igual duración
 function generarPeriodos(anio: number, tipo: TipoPeriodo): Periodo[] {
+  const oficial = calendarioOficial(anio);
+  if (tipo === 'trimestre' && oficial) return structuredClone(oficial.trimestres);
   const config = TIPOS_PERIODO.find((t) => t.id === tipo)!;
   const inicio = aFecha(`${anio}-02-02`).getTime();
   const fin = aFecha(`${anio}-12-04`).getTime();
@@ -62,6 +67,7 @@ type EstadoPeriodo = 'concluido' | 'en-curso' | 'proximo';
   selector: 'app-academic-year',
   host: { class: 'ui-pagina' },
   imports: [
+    DatePipe,
     ...SELECT,
     FaIconComponent,
     FormField,
@@ -129,6 +135,8 @@ export class AcademicYearComponent {
     tipoPeriodo: 'trimestre' as TipoPeriodo,
     periodos: [] as Periodo[],
   });
+  // Whether the dates come from the Ministry's calendar of that year
+  readonly calendario = computed(() => (this.modelo().tipoPeriodo === 'trimestre' ? calendarioOficial(this.modelo().anio) : null));
   readonly formulario = form(this.modelo, (s) => {
     min(s.anio, 2000, { message: 'Año no válido.' });
     max(s.anio, 2100, { message: 'Año no válido.' });
