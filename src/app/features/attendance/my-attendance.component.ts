@@ -49,6 +49,9 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { AcademyStudentAttendanceComponent } from '../academy/academy-attendance.component';
 import { getErrorMessage } from '../management/academics/academics.ui';
 import { FileUploadService } from '../../core/api/file-upload.service';
+import { createListView } from '../../shared/ui/list-view';
+import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
 
 const LICENCIA_VACIA = { desde: '', hasta: '', motivo: '' };
 
@@ -66,6 +69,8 @@ const LICENCIA_VACIA = { desde: '', hasta: '', motivo: '' };
     DrawerComponent,
     ChildSelectorComponent,
     AcademyStudentAttendanceComponent,
+    ListSearchComponent,
+    PaginationComponent,
   ],
   templateUrl: './my-attendance.component.html',
   styleUrls: ['./my-attendance.component.css'],
@@ -175,6 +180,22 @@ export class MyAttendanceComponent {
   );
 
   readonly licencias = computed(() => this.datos.value()?.licencias ?? []);
+  readonly subjectsView = createListView(this.porMateria, {
+    pageSize: 5,
+    searchText: (row) => row.materia.nombre,
+  });
+  readonly daysView = createListView(this.dias, {
+    pageSize: 5,
+    searchText: (row) => `${row.fecha} ${formatShortDate(row.fecha)} ${this.estadoDiaLabel[row.estado]} ${row.detalle.join(' ')}`,
+  });
+  readonly alertsView = createListView(this.alertas, {
+    pageSize: 5,
+    searchText: (row) => `${row.fecha} ${formatShortDate(row.fecha)} ${this.estadoDiaLabel[row.estado]} ${row.detalle.join(' ')}`,
+  });
+  readonly leavesView = createListView(this.licencias, {
+    pageSize: 5,
+    searchText: (row) => `${row.desde} ${row.hasta} ${this.rango(row.desde, row.hasta)} ${row.motivo} ${this.estadoLicenciaLabel(row.estado)} ${row.archivo} ${row.respuesta}`,
+  });
 
   // ---------- Solicitar licencia (padre) ----------
   readonly drawerAbierto = signal(false);

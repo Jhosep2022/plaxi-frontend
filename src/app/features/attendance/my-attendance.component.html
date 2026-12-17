@@ -80,8 +80,9 @@
         <!-- Por materia -->
         <section class="ui-card">
           <h2>Por materia</h2>
+          <app-list-search label="Buscar materia" [(value)]="subjectsView.query" [count]="subjectsView.filtered().length" [total]="porMateria().length" units="materias" />
           <ul class="materias">
-            @for (m of porMateria(); track m.materia.id) {
+            @for (m of subjectsView.visible(); track m.materia.id) {
               <li>
                 <span class="ui-icono chico" [class]="'tono-' + m.materia.tono"
                   ><fa-icon [icon]="subjectIcon(m.materia.icono)"
@@ -108,37 +109,21 @@
                 </div>
               </li>
             } @empty {
-              <li class="vacio">Todavía no hay asistencia registrada.</li>
+              <li class="vacio">{{ subjectsView.query() ? 'No hay materias que coincidan.' : 'Todavía no hay asistencia registrada.' }}</li>
             }
           </ul>
-        </section>
-
-        <!-- Últimos días -->
-        <section class="ui-card">
-          <h2>Últimos días</h2>
-          <ul class="dias">
-            @for (d of dias(); track d.fecha) {
-              <li>
-                <span class="fecha">{{ formatShortDate(d.fecha) }}</span>
-                <span class="ui-badge estado-dia" [class]="'dia-' + d.estado">{{
-                  estadoDiaLabel[d.estado]
-                }}</span>
-                @if (d.detalle.length) {
-                  <small class="detalle">{{ d.detalle.join(" · ") }}</small>
-                }
-              </li>
-            }
-          </ul>
+          <app-pagination label="Páginas de materias" [pageCount]="subjectsView.pageCount()" [(page)]="subjectsView.page" />
         </section>
       </div>
 
-      @if (esPadre) {
-        <div class="columna">
+      <div class="columna">
+        @if (esPadre) {
           <!-- Avisos -->
           <section class="ui-card">
             <h2><fa-icon [icon]="faBell" /> Avisos</h2>
+            <app-list-search label="Buscar aviso" [(value)]="alertsView.query" [count]="alertsView.filtered().length" [total]="alertas().length" units="avisos" />
             <ul class="avisos">
-              @for (a of alertas(); track a.fecha) {
+              @for (a of alertsView.visible(); track a.fecha) {
                 <li [class]="'aviso-' + a.estado">
                   <strong>{{ estadoDiaLabel[a.estado] }}</strong>
                   <span>{{ formatShortDate(a.fecha) }}</span>
@@ -148,17 +133,19 @@
                 </li>
               } @empty {
                 <li class="vacio">
-                  Sin faltas ni atrasos en las últimas dos semanas. 🎉
+                  {{ alertsView.query() ? 'No hay avisos que coincidan.' : 'Sin faltas ni atrasos en las últimas dos semanas. 🎉' }}
                 </li>
               }
             </ul>
+            <app-pagination label="Páginas de avisos" [pageCount]="alertsView.pageCount()" [(page)]="alertsView.page" />
           </section>
 
           <!-- Licencias -->
           <section class="ui-card">
             <h2><fa-icon [icon]="faCalendarCheck" /> Licencias</h2>
+            <app-list-search label="Buscar licencia" [(value)]="leavesView.query" [count]="leavesView.filtered().length" [total]="licencias().length" units="licencias" />
             <ul class="licencias">
-              @for (l of licencias(); track l.id) {
+              @for (l of leavesView.visible(); track l.id) {
                 <li>
                   <div class="linea">
                     <strong>{{ rango(l.desde, l.hasta) }}</strong>
@@ -179,12 +166,28 @@
                   }
                 </li>
               } @empty {
-                <li class="vacio">No has solicitado licencias.</li>
+                <li class="vacio">{{ leavesView.query() ? 'No hay licencias que coincidan.' : 'No has solicitado licencias.' }}</li>
               }
             </ul>
+            <app-pagination label="Páginas de licencias" [pageCount]="leavesView.pageCount()" [(page)]="leavesView.page" />
           </section>
-        </div>
-      }
+        }
+        <!-- Recent days stay in the right column for both parents and students. -->
+        <section class="ui-card">
+          <h2>Últimos días</h2>
+          <app-list-search label="Buscar día" [(value)]="daysView.query" [count]="daysView.filtered().length" [total]="dias().length" units="días" />
+          <ul class="dias">
+            @for (d of daysView.visible(); track d.fecha) {
+              <li>
+                <span class="fecha">{{ formatShortDate(d.fecha) }}</span>
+                <span class="ui-badge estado-dia" [class]="'dia-' + d.estado">{{ estadoDiaLabel[d.estado] }}</span>
+                @if (d.detalle.length) { <small class="detalle">{{ d.detalle.join(" · ") }}</small> }
+              </li>
+            } @empty { <li class="vacio">{{ daysView.query() ? 'No hay días que coincidan.' : 'Todavía no hay días registrados.' }}</li> }
+          </ul>
+          <app-pagination label="Páginas de días" [pageCount]="daysView.pageCount()" [(page)]="daysView.page" />
+        </section>
+      </div>
     </div>
   }
 
