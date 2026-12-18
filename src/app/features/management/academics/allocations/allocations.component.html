@@ -77,6 +77,43 @@
             >
           </header>
 
+          @if (filas().length) {
+            <div class="para-todas">
+              <div class="ui-campo">
+                <label for="docente-todas">Un docente para todas las materias</label>
+                <app-select inputId="docente-todas" ariaLabel="Docente para todas las materias" class="compacto"
+                  [value]="docenteParaTodas()" [disabled]="asignandoTodas()" (valueChange)="docenteParaTodas.set($event)">
+                  <app-option [value]="'0'" [label]="'Elige un docente'" />
+                  @for (d of docentes.value(); track d.id) {
+                    @if (d.activo) {
+                      <app-option [value]="'' + d.id" [label]="d.nombre + ' · ' + d.especialidad" />
+                    }
+                  }
+                </app-select>
+              </div>
+              <label class="check"><input type="checkbox" [checked]="reemplazar()" [disabled]="asignandoTodas()"
+                (change)="reemplazar.set($any($event.target).checked)" /> También las que ya tienen docente</label>
+              <button type="button" class="ui-btn" [disabled]="asignandoTodas() || docenteParaTodas() === '0' || !pendientesParaTodas()"
+                (click)="asignarTodas()"
+                [title]="docenteParaTodas() !== '0' && !pendientesParaTodas() ? 'No hay materias para cambiar: activa «También las que ya tienen docente» si quieres reemplazarlas.' : ''">
+                {{ asignandoTodas() ? 'Asignando…' : docenteParaTodas() === '0' || !pendientesParaTodas() ? 'Asignar todas' : 'Asignar ' + pendientesParaTodas() + (pendientesParaTodas() === 1 ? ' materia' : ' materias') }}
+              </button>
+              <p class="ui-ayuda">En primaria el profesor de aula suele dictar todas. Por defecto solo llena las que no tienen docente; después puedes cambiar una por una (por ejemplo, Educación física).</p>
+            </div>
+          }
+
+          @if (choques().length) {
+            <div class="choques" role="alert">
+              <strong><fa-icon [icon]="faTriangleExclamation" /> {{ choques().length === 1 ? 'Hay 1 choque de horario' : 'Hay ' + choques().length + ' choques de horario' }} en este paralelo</strong>
+              <ul>
+                @for (c of choques(); track $index) {
+                  <li>{{ c.cuando }}: {{ c.docente }} dicta {{ c.materia }} aquí y {{ c.otro }} a la misma hora.</li>
+                }
+              </ul>
+              <p>Cambia el docente de una de esas materias o mueve la clase en <a [routerLink]="session.roleRoute('academico', 'horarios')">Horarios</a>.</p>
+            </div>
+          }
+
           @if (filas().length === 0) {
             <app-empty-state
               titulo="Este nivel no tiene materias"

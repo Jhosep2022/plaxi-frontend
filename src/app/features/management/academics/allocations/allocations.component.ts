@@ -19,12 +19,15 @@ import {
 import { SessionService } from '../../../../core/auth/session.service';
 import {
   Gestion,
+  DIAS_SEMANA,
   NIVELES,
   Paralelo,
   compararParalelos,
   paraleloLabel,
 } from '../../../../core/models/academics.model';
 import { AcademicsService } from '../../../../services/academics.service';
+import { SchedulesService } from '../../../../services/schedules.service';
+import { choquesDelParalelo, materiasParaAsignar } from './teacher-clashes';
 import { NotificationService } from '../../../../shared/ui/notification.service';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
@@ -51,6 +54,7 @@ const HORAS_COMPLETAS = 40;
 export class AllocationsComponent {
   private academico = inject(AcademicsService);
   private avisos = inject(NotificationService);
+  private horarios = inject(SchedulesService);
   protected readonly session = inject(SessionService);
   private readonly espacioId = this.session.activeSpace()!.id;
 
@@ -99,6 +103,13 @@ export class AllocationsComponent {
     params: () => this.yearId(),
     stream: ({ params }) =>
       this.academico.getAllocations(this.espacioId, params),
+    defaultValue: [],
+  });
+
+  // Clases del horario de la gestión activa (los choques solo se revisan en esa gestión)
+  readonly clases = rxResource({
+    params: () => (this.gestion.value()?.estado === 'activa' ? this.yearId() : undefined),
+    stream: ({ params }) => (params ? this.horarios.getActiveClasses(this.espacioId) : of([])),
     defaultValue: [],
   });
 
@@ -219,6 +230,58 @@ export class AllocationsComponent {
       this.guardandoMateria.set(0);
     }
   }
+
+  // ---------- Un docente para todas las materias (en primaria, el profesor de aula) ----------
+  readonly docenteParaTodas = signal('0');
+  readonly reemplazar = signal(false);
+  readonly asignandoTodas = signal(false);
+  readonly pendientesParaTodas = computed(() =>
+    materiasParaAsignar(this.filas(), +this.docenteParaTodas(), this.reemplazar()).length,
+  );
+
+  async asignarTodas(): Promise<void> {
+    const p = this.seleccionado();
+    const gestion = this.gestion.value();
+    const docenteId = +this.docenteParaTodas();
+    const docente = this.docentes.value().find((d) => d.id === docenteId);
+    if (!p || !gestion || !docente) return;
+    const ids = materiasParaAsignar(this.filas(), docenteId, this.reemplazar());
+    if (!ids.length) return;
+    this.asignandoTodas.set(true);
+    let hechas = 0;
+    try {
+      for (const materiaId of ids) {
+        await firstValueFrom(this.academico.assignTeacher(this.espacioId, gestion.id, p.id, materiaId, docenteId));
+        hechas++;
+      }
+      this.avisos.success(`${docente.nombre} quedó en ${hechas} ${hechas === 1 ? 'materia' : 'materias'} de ${paraleloLabel(p)}.`);
+      this.docenteParaTodas.set('0');
+    } catch (error) {
+      this.avisos.error(`${hechas ? `Se asignaron ${hechas} de ${ids.length}. ` : ''}${getErrorMessage(error)}`);
+    } finally {
+      this.asignandoTodas.set(false);
+      this.asignaciones.reload();
+    }
+  }
+
+  // Choques de horario del paralelo elegido, en palabras, para que la dirección los ajuste
+  readonly choques = computed(() => {
+    const p = this.seleccionado();
+    if (!p) return [];
+    const materia = new Map(this.materias.value().map((m) => [m.id, m.nombre]));
+    const docente = new Map(this.docentes.value().map((d) => [d.id, d.nombre]));
+    const paralelos = this.paralelos.value();
+    const paralelo = new Map(paralelos.map((x) => [x.id, x]));
+    return choquesDelParalelo(p.id, paralelos, this.clases.value(), this.asignaciones.value()).map((c) => {
+      const otro = paralelo.get(c.otroParaleloId);
+      return {
+        cuando: `${DIAS_SEMANA.find((d) => d.id === c.dia)?.largo ?? 'Día ' + c.dia}, periodo ${c.bloque + 1}`,
+        docente: docente.get(c.docenteId) ?? 'Docente',
+        materia: materia.get(c.materiaId) ?? 'Materia',
+        otro: `${otro ? paraleloLabel(otro) : 'otro paralelo'} · ${materia.get(c.otraMateriaId) ?? 'materia'}`,
+      };
+    });
+  });
 
   iniciales(nombre: string): string {
     return nombre

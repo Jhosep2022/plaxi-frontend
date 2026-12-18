@@ -172,3 +172,27 @@ h2 {
   color: var(--muted);
   font-size: 12px;
 }
+
+.para-todas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.para-todas .ui-campo { min-width: 240px; flex: 1; margin: 0; }
+.para-todas .check { display: flex; align-items: center; gap: 6px; font-size: 13px; padding-bottom: 8px; }
+.para-todas .ui-ayuda { flex-basis: 100%; margin: 0; }
+.choques {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cream-soft);
+  color: var(--cream-strong);
+  font-size: 13px;
+}
+.choques ul { margin: 6px 0; padding-left: 18px; }
+.choques p { margin: 0; }
