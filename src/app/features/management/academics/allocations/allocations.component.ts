@@ -28,6 +28,7 @@ import {
 import { AcademicsService } from '../../../../services/academics.service';
 import { SchedulesService } from '../../../../services/schedules.service';
 import { choquesDelParalelo, materiasParaAsignar } from './teacher-clashes';
+import { Ajuste, ajusteDocente } from './teacher-fit';
 import { NotificationService } from '../../../../shared/ui/notification.service';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header.component';
@@ -165,10 +166,42 @@ export class AllocationsComponent {
       .value()
       .filter((m) => m.nivel === p.nivel)
       .sort((a, b) => a.nombre.localeCompare(b.nombre))
-      .map((m) => ({
-        materia: m,
-        docenteId: docentePorMateria.get(m.id) ?? 0,
-      }));
+      .map((m) => {
+        const docenteId = docentePorMateria.get(m.id) ?? 0;
+        const candidatos = this.candidatos(m, docenteId);
+        // Asignación de antes que no calza con la especialidad del docente: se avisa en la fila
+        const fueraDeArea = candidatos.find((c) => c.docente.id === docenteId)?.ajuste === 'no';
+        return { materia: m, docenteId, candidatos, fueraDeArea };
+      });
+  });
+
+  // Docentes para una materia: primero los de su especialidad; los de otra área no se pueden elegir
+  private candidatos(materia: { nombre: string; nivel: string }, actual: number) {
+    const orden: Record<Ajuste, number> = { si: 0, 'sin-dato': 1, no: 2 };
+    const grupo: Record<Ajuste, string> = { si: 'De su especialidad', 'sin-dato': 'Sin especialidad registrada', no: 'De otra especialidad' };
+    return this.docentes
+      .value()
+      .filter((d) => d.activo || d.id === actual)
+      .map((d) => {
+        const ajuste = ajusteDocente(d.especialidad, materia);
+        return {
+          docente: d,
+          ajuste,
+          grupo: grupo[ajuste],
+          bloqueado: ajuste === 'no' && d.id !== actual,
+          pista: ajuste === 'no' ? `Es de ${d.especialidad}: cambia su especialidad en Docentes si también la dicta` : undefined,
+        };
+      })
+      .sort((a, b) => orden[a.ajuste] - orden[b.ajuste] || a.docente.nombre.localeCompare(b.docente.nombre));
+  }
+
+  // Materias del paralelo que el docente elegido no puede dictar por su especialidad (el botón las salta)
+  readonly fueraDeEspecialidad = computed(() => {
+    const docente = this.docentes.value().find((d) => d.id === +this.docenteParaTodas());
+    if (!docente) return [] as string[];
+    return this.filas()
+      .filter((f) => ajusteDocente(docente.especialidad, f.materia) === 'no')
+      .map((f) => f.materia.nombre);
   });
 
   readonly resumen = computed(() => {
@@ -235,9 +268,12 @@ export class AllocationsComponent {
   readonly docenteParaTodas = signal('0');
   readonly reemplazar = signal(false);
   readonly asignandoTodas = signal(false);
-  readonly pendientesParaTodas = computed(() =>
-    materiasParaAsignar(this.filas(), +this.docenteParaTodas(), this.reemplazar()).length,
-  );
+  readonly pendientesParaTodas = computed(() => this.materiasDelBoton().length);
+  private materiasDelBoton(): number[] {
+    const fuera = new Set(this.fueraDeEspecialidad());
+    const filas = this.filas().filter((f) => !fuera.has(f.materia.nombre));
+    return materiasParaAsignar(filas, +this.docenteParaTodas(), this.reemplazar());
+  }
 
   async asignarTodas(): Promise<void> {
     const p = this.seleccionado();
@@ -245,7 +281,7 @@ export class AllocationsComponent {
     const docenteId = +this.docenteParaTodas();
     const docente = this.docentes.value().find((d) => d.id === docenteId);
     if (!p || !gestion || !docente) return;
-    const ids = materiasParaAsignar(this.filas(), docenteId, this.reemplazar());
+    const ids = this.materiasDelBoton();
     if (!ids.length) return;
     this.asignandoTodas.set(true);
     let hechas = 0;

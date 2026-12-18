@@ -98,6 +98,9 @@
                 [title]="docenteParaTodas() !== '0' && !pendientesParaTodas() ? 'No hay materias para cambiar: activa «También las que ya tienen docente» si quieres reemplazarlas.' : ''">
                 {{ asignandoTodas() ? 'Asignando…' : docenteParaTodas() === '0' || !pendientesParaTodas() ? 'Asignar todas' : 'Asignar ' + pendientesParaTodas() + (pendientesParaTodas() === 1 ? ' materia' : ' materias') }}
               </button>
+              @if (fueraDeEspecialidad().length) {
+                <p class="ui-ayuda fuera">No son de su especialidad y no se le asignan: {{ fueraDeEspecialidad().join(', ') }}. Si también las dicta, agrégalas a su especialidad en Docentes.</p>
+              }
               <p class="ui-ayuda">En primaria el profesor de aula suele dictar todas. Por defecto solo llena las que no tienen docente; después puedes cambiar una por una (por ejemplo, Educación física).</p>
             </div>
           }
@@ -154,15 +157,23 @@
                             [ariaLabel]="'Docente de ' + fila.materia.nombre"
                           >
                             <app-option [value]="'0'" [label]="'Sin asignar'" />
-                            @for (d of docentes.value(); track d.id) {
-                              @if (d.activo || d.id === fila.docenteId) {
-                                <app-option
-                                  [value]="'' + d.id"
-                                  [label]="d.nombre + ' · ' + d.especialidad"
-                                />
-                              }
+                            @for (c of fila.candidatos; track c.docente.id) {
+                              <app-option
+                                [value]="'' + c.docente.id"
+                                [label]="c.docente.nombre + (c.docente.especialidad ? ' · ' + c.docente.especialidad : '')"
+                                [group]="c.grupo"
+                                [disabled]="c.bloqueado"
+                                [hint]="c.pista"
+                              />
                             }
                           </app-select>
+                          @if (fila.fueraDeArea) {
+                            <fa-icon
+                              [icon]="faTriangleExclamation"
+                              class="alerta"
+                              title="Esta materia no es de la especialidad del docente: elige a otro o agrégala a su especialidad en Docentes"
+                            />
+                          }
                           @if (!fila.docenteId) {
                             <fa-icon
                               [icon]="faTriangleExclamation"
