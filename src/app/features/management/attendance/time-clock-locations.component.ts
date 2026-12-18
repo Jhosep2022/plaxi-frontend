@@ -20,12 +20,14 @@ import {
   faMapLocationDot,
   faPen,
   faPlus,
+  faPrint,
   faQrcode,
   faTrash,
 } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../core/auth/session.service';
 import {
   PuntoMarcacion,
+  QrFijo,
   RADIO_POR_DEFECTO,
 } from '../../../core/models/time-tracking.model';
 import { TimeTrackingService } from '../../../services/time-tracking.service';
@@ -33,7 +35,9 @@ import { NotificationService } from '../../../shared/ui/notification.service';
 import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
+import { QrComponent } from '../../../shared/ui/qr.component';
 import { getErrorMessage } from '../academics/academics.ui';
+import { enlaceMarcacion } from '../../../core/utils/time-tracking';
 
 const PUNTO_VACIO = {
   nombre: '',
@@ -53,10 +57,28 @@ const PUNTO_VACIO = {
     PageHeaderComponent,
     DrawerComponent,
     EmptyStateComponent,
+    QrComponent,
   ],
   templateUrl: './time-clock-locations.component.html',
   styles: `
     .ubicar { display: grid; gap: 8px; }
+    .hoja-qr { margin-top: 16px; display: grid; gap: 16px; }
+    .hoja-qr .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .hoja-qr .barra p { margin: 0; color: var(--muted); font-size: 13px; max-width: 60ch; }
+    .hoja-qr .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hoja { max-width: 720px; width: 100%; margin: 0 auto; padding: 40px 32px; border: 2px dashed var(--line); border-radius: 16px;
+      background: #fff; text-align: center; display: grid; gap: 14px; justify-items: center; color: var(--dark-blue); }
+    .hoja .colegio { margin: 0; font-size: 15px; color: var(--muted); }
+    .hoja h2 { margin: 0; font-size: 34px; }
+    .hoja .lugar { margin: 0; font-size: 20px; font-weight: bold; }
+    .hoja app-qr { width: min(360px, 80%); padding: 14px; border: 8px solid var(--lime-green); border-radius: 18px; }
+    .hoja ol { margin: 0; padding-left: 22px; text-align: left; font-size: 16px; line-height: 1.6; }
+    .hoja .sin-camara { margin: 0; font-size: 14px; color: var(--muted); }
+    .hoja .codigo { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: 4px; }
+    .hoja .pie { margin: 0; font-size: 12px; color: var(--muted); }
+    @media print {
+      .hoja { border: none; padding: 0; max-width: none; }
+    }
     .aviso-ubicacion { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--cream-soft); color: var(--cream-strong); font-size: 13px; line-height: 1.5; }
     .ok-ubicacion { margin: 0; color: var(--lime-strong); font-size: 13px; }
     .mapa-punto { width: 100%; height: 220px; border: 1px solid var(--line); border-radius: 12px; }
@@ -158,6 +180,40 @@ export class TimeClockLocationsComponent {
       this.displayBusy.set(0);
     }
   }
+  // QR fijo para imprimir: no cambia, así que se pega en la entrada. Lo que protege es la zona GPS.
+  readonly qrFijo = signal<QrFijo | null>(null);
+  readonly nombreColegio = computed(() => this.session.activeSpace()?.nombre ?? '');
+  async openFixedQr(point: PuntoMarcacion): Promise<void> {
+    this.displayBusy.set(point.id);
+    try {
+      this.qrFijo.set(await firstValueFrom(this.marcacion.getFixedQr(point.id)));
+      setTimeout(() => document.getElementById('hoja-qr')?.scrollIntoView({ behavior: 'smooth' }));
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    } finally {
+      this.displayBusy.set(0);
+    }
+  }
+  async renewFixedQr(qr: QrFijo): Promise<void> {
+    if (!confirm(`¿Generar un QR nuevo para "${qr.nombre}"? El QR impreso que ya tienen dejará de servir y habrá que imprimir el nuevo.`))
+      return;
+    try {
+      this.qrFijo.set(await firstValueFrom(this.marcacion.renewFixedQr(qr.puntoId)));
+      this.avisos.success('QR nuevo generado. Imprímelo y reemplaza el anterior.');
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    }
+  }
+  // El mismo enlace que la pantalla: la cámara del celular abre Aulix con el código puesto
+  enlaceFijo(qr: QrFijo): string {
+    return enlaceMarcacion(location.origin, this.session.activeSpace()?.slug ?? '', qr.puntoId, qr.codigo);
+  }
+  printFixedQr(): void {
+    window.print();
+  }
+  codigoLegible(codigo: string): string {
+    return `${codigo.slice(0, 3)} ${codigo.slice(3)}`;
+  }
   async revokeScreen(point: PuntoMarcacion): Promise<void> {
     if (!confirm('¿Desactivar el enlace de esta pantalla de marcación?'))
       return;
@@ -184,6 +240,7 @@ export class TimeClockLocationsComponent {
   readonly faPen = faPen;
   readonly faTrash = faTrash;
   readonly faQrcode = faQrcode;
+  readonly faPrint = faPrint;
   readonly faDisplay = faDisplay;
   readonly faLocationDot = faLocationDot;
   readonly faCrosshairs = faCrosshairs;

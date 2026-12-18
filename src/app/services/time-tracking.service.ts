@@ -6,6 +6,7 @@ import {
   Marcacion,
   PuntoMarcacion,
   TipoMarcacion,
+  QrFijo,
 } from '../core/models/time-tracking.model';
 import { dayOfWeek } from '../core/utils/attendance';
 import { docenteDe, rangoDeBloque, DatosHorario } from '../core/utils/schedule';
@@ -81,6 +82,12 @@ export class TimeTrackingService {
       this.api.url(`marcacion/puntos/${id}/pantalla`),
       {},
     );
+  }
+  getFixedQr(id: number) {
+    return this.api.http.get<QrFijo>(this.api.url(`marcacion/puntos/${id}/qr-fijo`));
+  }
+  renewFixedQr(id: number) {
+    return this.api.http.post<QrFijo>(this.api.url(`marcacion/puntos/${id}/qr-fijo`), {});
   }
   revokeDisplay(id: number) {
     return this.api.http.delete<void>(

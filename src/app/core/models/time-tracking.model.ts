@@ -16,6 +16,14 @@ export const RADIO_POR_DEFECTO = 100;
 export const SEGUNDOS_POR_CODIGO = 30;
 
 // Horario del personal por turno y tolerancia de atraso
+// QR fijo de un punto, para imprimir y pegar en la entrada (no cambia hasta generar uno nuevo)
+export interface QrFijo {
+  puntoId: number;
+  nombre: string;
+  codigo: string;
+  contenido: string;
+}
+
 export interface HorarioLaboral {
   id: number; // = espacioId
   toleranciaMin: number;
