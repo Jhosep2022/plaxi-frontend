@@ -269,13 +269,21 @@
       </div>
     </div>
     <div class="ui-campo">
-      <label for="doc-esp">Especialidad</label>
-      <input
-        id="doc-esp"
-        class="ui-input"
-        placeholder="Ej. Matemáticas y Ciencias"
-        [formField]="formulario.especialidad"
-      />
+      <label for="doc-esp">Especialidad <span class="ui-ayuda">(materias que puede dictar)</span></label>
+      @if (especialidades().length) {
+        <div class="especialidades">
+          @for (e of especialidades(); track e) {
+            <span class="ui-badge tono-lima">{{ e }}
+              <button type="button" (click)="quitarEspecialidad(e)" [attr.aria-label]="'Quitar ' + e">×</button></span>
+          }
+        </div>
+      }
+      <app-select inputId="doc-esp" ariaLabel="Agregar materia a la especialidad"
+        [value]="especialidadNueva()" [options]="opcionesEspecialidad()" [allowCustom]="true" [searchable]="true"
+        placeholder="Agregar materia…" searchPlaceholder="Busca o escribe otra"
+        [invalid]="formulario.especialidad().touched() && formulario.especialidad().invalid()"
+        [touched]="formulario.especialidad().touched()"
+        (valueChange)="agregarEspecialidad($event)" />
       @if (
         formulario.especialidad().touched() &&
         formulario.especialidad().invalid()

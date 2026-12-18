@@ -195,3 +195,7 @@
 tr.resaltado td {
   background: var(--lime-soft);
 }
+
+.especialidades { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.especialidades .ui-badge { display: inline-flex; align-items: center; gap: 6px; }
+.especialidades button { border: none; background: none; padding: 0 2px; cursor: pointer; color: inherit; font-size: 14px; line-height: 1; }
