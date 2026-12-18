@@ -17,6 +17,14 @@ export function horaBolivia(valor: string): string {
   return new Date(valor).toLocaleTimeString('en-GB', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
+// "mié, 17 dic · 21:40" (o solo "mié, 17 dic" si el dato no trae hora), para decir cuándo se envió algo
+export function fechaHoraBolivia(valor: string | null | undefined): string {
+  if (!valor) return '';
+  const fecha = tieneHora(valor) ? new Date(valor) : new Date(`${valor.slice(0, 10)}T12:00:00Z`);
+  const dia = fecha.toLocaleDateString('es-BO', { timeZone: ZONA, weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+  return tieneHora(valor) ? `${dia} · ${horaBolivia(valor)}` : dia;
+}
+
 // Hora del día en Bolivia (0 a 23), para el saludo
 export function horaDelDiaBolivia(ahora = new Date()): number {
   return Number(ahora.toLocaleString('en-GB', { timeZone: ZONA, hour: '2-digit', hour12: false })) % 24;

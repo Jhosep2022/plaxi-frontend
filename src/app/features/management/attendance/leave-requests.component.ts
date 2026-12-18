@@ -1,3 +1,4 @@
+import { fechaHoraBolivia } from '../../../core/utils/bolivia-time';
 import { ApiLoadStateComponent } from '../../../shared/ui/api-load-state.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -102,6 +103,10 @@ export class LeaveRequestsComponent {
         };
       });
   });
+
+  enviada(l: Licencia): string {
+    return fechaHoraBolivia(l.enviadaEl ?? l.creada);
+  }
 
   // ---------- Responder ----------
   readonly respondiendo = signal<{

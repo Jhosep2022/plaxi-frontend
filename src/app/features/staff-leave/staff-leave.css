@@ -24,6 +24,7 @@
 }
 
 .permiso header small {
+  display: block;
   color: var(--muted);
   font-size: 12px;
 }

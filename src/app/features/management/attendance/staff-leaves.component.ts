@@ -1,3 +1,4 @@
+import { fechaHoraBolivia } from '../../../core/utils/bolivia-time';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -46,6 +47,7 @@ import { getErrorMessage } from '../academics/academics.ui';
               <div>
                 <strong>{{ p.persona.nombre }}</strong>
                 <small>{{ p.persona.tipo === 'secretaria' ? 'Secretaría' : 'Docente' }} · {{ rango(p) }}</small>
+                <small class="enviada">Enviado el {{ enviado(p.creado) }}</small>
               </div>
             </div>
             <span class="ui-badge" [class]="estado[p.estado].tono">{{ estado[p.estado].label }}</span>
@@ -129,6 +131,7 @@ export class StaffLeavesComponent {
   readonly faTriangleExclamation = faTriangleExclamation;
   readonly estado = ESTADO_PERMISO;
   readonly rango = rangoPermiso;
+  readonly enviado = fechaHoraBolivia;
 
   readonly permisos = rxResource({ stream: () => this.servicio.all(), defaultValue: [] });
   private readonly equipo = rxResource({

@@ -74,6 +74,7 @@ export interface Licencia {
   estado: EstadoLicencia;
   respuesta: string; // comentario de la dirección
   creada: string; // YYYY-MM-DD
+  enviadaEl?: string | null; // fecha y hora del envío (las licencias antiguas solo tienen «creada»)
 }
 
 // ---------- Resumen diario (se calcula a partir de los registros por clase) ----------
