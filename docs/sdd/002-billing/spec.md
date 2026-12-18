@@ -1,6 +1,6 @@
 # Specification 002: Billing for lockers and transport (frontend)
 
-Status: design approved; implementation not started.
+Status: implemented locally on `feature/cobros-servicios` (not pushed).
 Repository: `plaxi-frontend`.
 Working branch: `feature/cobros-servicios` (local only, based on `dev`).
 
@@ -159,7 +159,7 @@ All routes use `billingEnabledGuard`. The `settings` route also uses `notSecreta
 - `billing.service.ts` (or split by domain if the file grows): settings, lockers, transport, subscriptions, charges, payments, reports, cash, parent.
 - Use the existing HTTP/auth infrastructure and error handling (`code`, `message`, `fields`); do not add a second HTTP stack.
 - Shared TypeScript interfaces for service type, statuses, receipt detail and report filters.
-- Money formatting consistent with the rest of the app (guaraníes, integer cents in API).
+- Money formatting consistent with the rest of the app (bolivianos, `Bs`, integer cents in API).
 - Date handling consistent with the existing date utilities.
 
 ## Acceptance criteria

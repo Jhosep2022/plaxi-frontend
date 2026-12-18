@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { notSecretaryGuard, pensionsEnabledGuard } from '../../core/guards/session.guards';
+import { billingEnabledGuard, notSecretaryGuard, pensionsEnabledGuard } from '../../core/guards/session.guards';
 
 // /:espacio/direccion/... y /:espacio/secretaria/... (solo en colegios). La secretaría no entra a lo marcado con soloDireccion.
 const soloDireccion = { canActivate: [notSecretaryGuard] };
@@ -49,6 +49,7 @@ export default [
   { ...soloDireccion, path: 'institucion', title: 'Datos de la institución', loadComponent: () => import('./institution/data/institution-details.component').then((m) => m.InstitutionDetailsComponent) },
   { ...soloDireccion, path: 'pagos', title: 'Pagos e historial', loadComponent: () => import('../payments/payments.component').then((m) => m.PaymentsComponent) },
   { path: 'pensiones', canActivate: [pensionsEnabledGuard], title: 'Pensiones', loadComponent: () => import('./pensions/pensions.component').then((m) => m.PensionsComponent) },
+  { path: 'billing', canActivate: [billingEnabledGuard], title: 'Cobros', loadChildren: () => import('../billing/billing.routes') },
   { path: 'institucion/jornada', title: 'Jornada escolar', loadComponent: () => import('./institution/workday/workday.component').then((m) => m.WorkdayComponent) },
   // A copy of all the school's data in one Excel (also during the 30 days of read-only after the contract)
   { ...soloDireccion, path: 'institucion/exportar', title: 'Exportar datos', loadComponent: () => import('./institution/export/export-data.component').then((m) => m.ExportDataComponent) },

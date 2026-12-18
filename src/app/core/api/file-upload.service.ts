@@ -5,7 +5,7 @@ import { map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { SessionService } from '../auth/session.service';
 
-export type UsoArchivo = 'tema' | 'entrega' | 'licencia' | 'permiso' | 'pension_qr' | 'pension_comprobante';
+export type UsoArchivo = 'tema' | 'entrega' | 'licencia' | 'permiso' | 'pension_qr' | 'pension_comprobante' | 'billing_proof';
 
 // Subida de archivos al almacenamiento (MinIO en desarrollo, Cloudflare R2 en producción):
 // la API firma un enlace de subida, el navegador sube el archivo directo y la API lo confirma.

@@ -61,6 +61,12 @@ export const pensionsEnabledGuard: CanActivateFn = () => {
     || inject(Router).createUrlTree(['/no-autorizado']);
 };
 
+export const billingEnabledGuard: CanActivateFn = () => {
+  const space = inject(SessionService).activeSpace();
+  return (space?.tipo === 'colegio' && (space.tipoGestion === 'privado' || space.tipoGestion === 'convenio'))
+    || inject(Router).createUrlTree(['/no-autorizado']);
+};
+
 // Redirect the empty root and space routes.
 export const redirectHomeGuard: CanActivateFn = () => {
   const session = inject(SessionService);

@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, Router, UrlTree, type Route, type UrlSegment } from '@angular/router';
+import { provideRouter, Router, UrlTree, type CanActivateFn, type Route, type UrlSegment } from '@angular/router';
 import { SessionService } from '../auth/session.service';
-import { authGuard, termsGuard } from './session.guards';
+import { DEFAULT_GRADING_SCALE, type SchoolType, type SpaceType } from '../models/space.model';
+import { authGuard, billingEnabledGuard, termsGuard } from './session.guards';
 
 // T07: an account must change its temporary password first, then accept the terms, before using the app
 describe('pending steps after sign-in', () => {
@@ -41,5 +42,41 @@ describe('pending steps after sign-in', () => {
     expect(session.pendingStep()).toBeNull();
     expect(run(authGuard)).toBeTrue();
     expect(url(run(termsGuard))).not.toBe('/aceptar-terminos');
+  });
+});
+
+describe('billingEnabledGuard', () => {
+  let session: SessionService;
+  const run = (guard: CanActivateFn) =>
+    TestBed.runInInjectionContext(() => guard({} as never, {} as never)) as boolean | UrlTree;
+  const activate = (tipo: SpaceType, tipoGestion?: SchoolType) =>
+    session.activeSpace.set({
+      id: 1,
+      slug: 'espacio-prueba',
+      nombre: 'Espacio de prueba',
+      tipo,
+      ...(tipoGestion ? { tipoGestion } : {}),
+      escala: DEFAULT_GRADING_SCALE,
+    });
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    session = TestBed.inject(SessionService);
+  });
+
+  it('allows private and agreement schools', () => {
+    activate('colegio', 'privado');
+    expect(run(billingEnabledGuard)).toBeTrue();
+    activate('colegio', 'convenio');
+    expect(run(billingEnabledGuard)).toBeTrue();
+  });
+
+  it('rejects fiscal schools, academies and spaces without a school type', () => {
+    activate('colegio', 'fiscal');
+    expect(TestBed.inject(Router).serializeUrl(run(billingEnabledGuard) as UrlTree)).toBe('/no-autorizado');
+    activate('academia', 'privado');
+    expect(TestBed.inject(Router).serializeUrl(run(billingEnabledGuard) as UrlTree)).toBe('/no-autorizado');
+    activate('colegio');
+    expect(TestBed.inject(Router).serializeUrl(run(billingEnabledGuard) as UrlTree)).toBe('/no-autorizado');
   });
 });

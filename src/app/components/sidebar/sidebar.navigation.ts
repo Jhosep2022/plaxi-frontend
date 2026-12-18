@@ -4,6 +4,7 @@ import {
   faBook,
   faBookOpen,
   faBullhorn,
+  faBus,
   faCalendarDays,
   faCalendarXmark,
   faChalkboard,
@@ -22,6 +23,8 @@ import {
   faHome,
   faLink,
   faListCheck,
+  faLock,
+  faMoneyBillWave,
   faPenToSquare,
   faPeopleGroup,
   faPlus,
@@ -90,14 +93,53 @@ export function navegacion(tipo: SpaceType, rol: SpaceRole, schoolType: SchoolTy
     modulos.push({ id: 'pensiones', label: 'Pensiones', icon: faFileSignature, sections: [{ items: [
       item('Pensiones', faFileSignature, `${rol}/pensiones`),
     ] }] });
+    modulos.push(billingModule(rol));
   }
   // The parent sees their children's school fees in private schools (never the student)
   if (tipo === 'colegio' && schoolType !== 'fiscal' && rol === 'padre') {
-    modulos.splice(modulos.length - 1, 0, { id: 'pagos', label: 'Pagos', icon: faFileSignature, sections: [{ items: [
-      item('Pagos', faFileSignature, 'padre/pagos'),
-    ] }] });
+    modulos.splice(modulos.length - 1, 0,
+      { id: 'pagos', label: 'Pagos', icon: faFileSignature, sections: [{ items: [
+        item('Pagos', faFileSignature, 'padre/pagos'),
+      ] }] },
+      { id: 'cobros', label: 'Cobros', icon: faMoneyBillWave, sections: [{ items: [
+        item('Cobros', faMoneyBillWave, 'padre/billing'),
+      ] }] },
+    );
   }
   return [...modulos, CUENTA];
+}
+
+function billingModule(role: 'direccion' | 'secretaria'): NavModule {
+  const base = `${role}/billing`;
+  const configuration = [
+    item('Casilleros', faLock, `${base}/lockers`),
+    item('Transporte', faBus, `${base}/transport`),
+    ...(role === 'direccion' ? [item('Ajustes', faCog, `${base}/settings`)] : []),
+  ];
+  return {
+    id: 'cobros',
+    label: 'Cobros',
+    icon: faMoneyBillWave,
+    sections: [
+      {
+        title: 'Operación',
+        items: [
+          item('Resumen', faChartLine, base, true),
+          item('Alumnos', faUserGraduate, `${base}/students`),
+          item('Cuentas por cobrar', faFileSignature, `${base}/charges`),
+          item('Pagos y recibos', faMoneyBillWave, `${base}/payments`),
+        ],
+      },
+      { title: 'Configuración', items: configuration },
+      {
+        title: 'Reportes',
+        items: [
+          item('Reportes', faClipboardList, `${base}/reports`),
+          item('Caja', faListCheck, `${base}/cash`),
+        ],
+      },
+    ],
+  };
 }
 
 function docenteColegio(): NavModule[] {
