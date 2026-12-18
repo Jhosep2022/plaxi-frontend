@@ -1,4 +1,4 @@
-import { choquesDelParalelo, materiasParaAsignar } from './teacher-clashes';
+import { choquesDelParalelo } from './teacher-clashes';
 
 describe('Choques de horario de un paralelo', () => {
   const paralelos = [
@@ -29,17 +29,5 @@ describe('Choques de horario de un paralelo', () => {
       { paraleloId: 3, materiaId: 30, docenteId: 5 },
     ];
     expect(choquesDelParalelo(1, paralelos, clases, asignaciones)).toEqual([]);
-  });
-});
-
-describe('Materias que asigna el botón', () => {
-  const filas = [
-    { materia: { id: 1 }, docenteId: 0 },
-    { materia: { id: 2 }, docenteId: 7 },
-    { materia: { id: 3 }, docenteId: 5 },
-  ];
-  it('solo las que no tienen docente, salvo que se pida reemplazar', () => {
-    expect(materiasParaAsignar(filas, 5, false)).toEqual([1]);
-    expect(materiasParaAsignar(filas, 5, true)).toEqual([1, 2]);
   });
 });

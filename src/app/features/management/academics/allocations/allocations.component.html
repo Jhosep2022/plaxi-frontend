@@ -5,6 +5,13 @@
     titulo="Asignación docente"
     descripcion="Elige un paralelo y asigna qué docente dicta cada materia. Los cambios se guardan al instante."
   >
+    @if (pendientesTotales() > 0) {
+      <button type="button" class="ui-btn ui-btn--secundario" [disabled]="!!armando() || !gestion.value()" (click)="armarTodos()"
+        pTooltip="Llena las materias sin docente de todos los paralelos: cada una con un docente de su especialidad (en primaria, el profesor de aula de ese grado), repartiendo la carga y sin choques de horario. Lo que ya pusiste se queda." tooltipPosition="bottom">
+        <fa-icon [icon]="faWandMagicSparkles" [animation]="armando() === 'todos' ? 'spin' : undefined" />
+        {{ armando() === 'todos' ? 'Asignando ' + avance().hechas + ' de ' + avance().total + '…' : 'Asignar todos' }}
+      </button>
+    }
     <span class="ui-badge tono-lima"
       ><fa-icon [icon]="faCheck" /> {{ resumen().asignadas }} de
       {{ resumen().total }} materias asignadas</span
@@ -72,36 +79,27 @@
         @if (seleccionado(); as p) {
           <header class="cabecera">
             <h2>{{ paraleloLabel(p) }}</h2>
-            <span class="ui-ayuda"
-              >{{ filas().length }} materias del nivel</span
-            >
+            <div class="cabecera-acciones">
+              <span class="ui-ayuda">{{ filas().length }} materias del nivel</span>
+              @if (pendientesDelParalelo() > 0) {
+                <button type="button" class="ui-btn armar" [disabled]="!!armando()" (click)="armar(p.id)"
+                  pTooltip="Llena las materias sin docente de este paralelo con el docente que mejor calza por especialidad, grado y carga. Lo que ya pusiste se queda." tooltipPosition="bottom">
+                  <fa-icon [icon]="faWandMagicSparkles" [animation]="armando() === p.id ? 'spin' : undefined" />
+                  {{ armando() === p.id ? 'Asignando…' : 'Asignar automáticamente' }}
+                </button>
+              }
+            </div>
           </header>
 
-          @if (filas().length) {
-            <div class="para-todas">
-              <div class="ui-campo">
-                <label for="docente-todas">Un docente para todas las materias</label>
-                <app-select inputId="docente-todas" ariaLabel="Docente para todas las materias" class="compacto"
-                  [value]="docenteParaTodas()" [disabled]="asignandoTodas()" (valueChange)="docenteParaTodas.set($event)">
-                  <app-option [value]="'0'" [label]="'Elige un docente'" />
-                  @for (d of docentes.value(); track d.id) {
-                    @if (d.activo) {
-                      <app-option [value]="'' + d.id" [label]="d.nombre + ' · ' + d.especialidad" />
-                    }
-                  }
-                </app-select>
-              </div>
-              <label class="check"><input type="checkbox" [checked]="reemplazar()" [disabled]="asignandoTodas()"
-                (change)="reemplazar.set($any($event.target).checked)" /> También las que ya tienen docente</label>
-              <button type="button" class="ui-btn" [disabled]="asignandoTodas() || docenteParaTodas() === '0' || !pendientesParaTodas()"
-                (click)="asignarTodas()"
-                [title]="docenteParaTodas() !== '0' && !pendientesParaTodas() ? 'No hay materias para cambiar: activa «También las que ya tienen docente» si quieres reemplazarlas.' : ''">
-                {{ asignandoTodas() ? 'Asignando…' : docenteParaTodas() === '0' || !pendientesParaTodas() ? 'Asignar todas' : 'Asignar ' + pendientesParaTodas() + (pendientesParaTodas() === 1 ? ' materia' : ' materias') }}
-              </button>
-              @if (fueraDeEspecialidad().length) {
-                <p class="ui-ayuda fuera">No son de su especialidad y no se le asignan: {{ fueraDeEspecialidad().join(', ') }}. Si también las dicta, agrégalas a su especialidad en Docentes.</p>
-              }
-              <p class="ui-ayuda">En primaria el profesor de aula suele dictar todas. Por defecto solo llena las que no tienen docente; después puedes cambiar una por una (por ejemplo, Educación física).</p>
+          @if (faltantesDelParalelo().length) {
+            <div class="faltantes" role="status">
+              <strong><fa-icon [icon]="faTriangleExclamation" /> No se pudo asignar automáticamente</strong>
+              <ul>
+                @for (f of faltantesDelParalelo(); track f.materia) {
+                  <li><b>{{ f.materia }}</b>: {{ f.motivo }}.</li>
+                }
+              </ul>
+              <p>Elige a alguien a mano o revisa las especialidades en <a [routerLink]="session.roleRoute('personas', 'docentes')">Docentes</a>.</p>
             </div>
           }
 
@@ -134,7 +132,7 @@
                 </thead>
                 <tbody>
                   @for (fila of filas(); track fila.materia.id) {
-                    <tr>
+                    <tr [class.recien]="recienAsignadas().has(p.id + ':' + fila.materia.id)">
                       <td>
                         <div class="materia">
                           <span

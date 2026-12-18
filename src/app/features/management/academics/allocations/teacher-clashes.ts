@@ -38,12 +38,3 @@ export function choquesDelParalelo(
   }
   return choques.sort((a, b) => a.dia - b.dia || a.bloque - b.bloque);
 }
-
-// Materias que el botón «Asignar todas» cambia: las que no tienen docente, o todas si se pide reemplazar
-export function materiasParaAsignar(
-  filas: { materia: { id: number }; docenteId: number }[],
-  docenteId: number,
-  reemplazar: boolean,
-): number[] {
-  return filas.filter((f) => f.docenteId !== docenteId && (reemplazar || !f.docenteId)).map((f) => f.materia.id);
-}

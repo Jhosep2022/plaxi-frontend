@@ -41,18 +41,38 @@ function areas(texto: string): Set<string> {
   return new Set(Object.entries(AREAS).filter(([, patron]) => patron.test(t)).map(([area]) => area));
 }
 
-export function ajusteDocente(especialidad: string, materia: MateriaParaAjuste): Ajuste {
+// Por qué un docente calza con una materia: por su área (Matemática → Matemática) o por ser profesor de aula
+// del nivel (Educación primaria → todas las de primaria). grados: los que dice su especialidad («5.º grado»).
+export interface DetalleAjuste {
+  porArea: boolean;
+  porAula: boolean;
+  grados: number[];
+}
+
+export function detalleAjuste(especialidad: string, materia: MateriaParaAjuste): DetalleAjuste | null {
   const partes = especialidad.split(/\s*[,;/·]\s*/).map((p) => p.trim()).filter(Boolean);
-  if (!partes.length) return 'sin-dato';
+  if (!partes.length) return null;
   const nombreMateria = normalizar(materia.nombre);
+  const areasMateria = areas(materia.nombre);
+  const detalle: DetalleAjuste = { porArea: false, porAula: false, grados: [] };
   for (const parte of partes) {
     const p = normalizar(parte);
-    if (DE_AULA.test(p)) return 'si';
-    if (/\binicial\b/.test(p) && materia.nivel === 'inicial') return 'si';
-    if (/\bprimaria\b/.test(p) && materia.nivel === 'primaria') return 'si';
-    if (p === nombreMateria) return 'si';
-    const comunes = [...areas(parte)].filter((a) => areas(materia.nombre).has(a));
-    if (comunes.length) return 'si';
+    if (DE_AULA.test(p)) detalle.porAula = true;
+    if (/\binicial\b/.test(p) && materia.nivel === 'inicial') detalle.porAula = true;
+    if (/\bprimaria\b/.test(p) && materia.nivel === 'primaria') detalle.porAula = true;
+    if (p === nombreMateria || [...areas(parte)].some((a) => areasMateria.has(a))) detalle.porArea = true;
+    for (const m of p.matchAll(/(\d+)\D{0,3}grado/g)) detalle.grados.push(+m[1]);
   }
-  return 'no';
+  return detalle;
+}
+
+export function ajusteDocente(especialidad: string, materia: MateriaParaAjuste): Ajuste {
+  const detalle = detalleAjuste(especialidad, materia);
+  if (!detalle) return 'sin-dato';
+  return detalle.porArea || detalle.porAula ? 'si' : 'no';
+}
+
+// Áreas que en primaria suele dictar un especialista y no el profesor de aula
+export function esMateriaEspecial(nombre: string): boolean {
+  return [...areas(nombre)].some((a) => ['edfisica', 'musica', 'ingles', 'artes', 'tecnica', 'valores'].includes(a));
 }

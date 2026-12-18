@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { Tooltip } from 'primeng/tooltip';
 import { firstValueFrom, of } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import {
@@ -15,6 +16,7 @@ import {
   faChalkboardTeacher,
   faCheck,
   faTriangleExclamation,
+  faWandMagicSparkles,
 } from '@fortawesome/free-solid-svg-icons';
 import { SessionService } from '../../../../core/auth/session.service';
 import {
@@ -23,11 +25,13 @@ import {
   NIVELES,
   Paralelo,
   compararParalelos,
+  gradoLabel,
   paraleloLabel,
 } from '../../../../core/models/academics.model';
 import { AcademicsService } from '../../../../services/academics.service';
 import { SchedulesService } from '../../../../services/schedules.service';
-import { choquesDelParalelo, materiasParaAsignar } from './teacher-clashes';
+import { choquesDelParalelo } from './teacher-clashes';
+import { type Faltante, type MotivoFaltante, proponerAsignaciones } from './auto-assign';
 import { Ajuste, ajusteDocente } from './teacher-fit';
 import { NotificationService } from '../../../../shared/ui/notification.service';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state.component';
@@ -47,6 +51,7 @@ const HORAS_COMPLETAS = 40;
     RouterLink,
     ApiLoadStateComponent,
     PageHeaderComponent,
+    Tooltip,
     EmptyStateComponent,
   ],
   templateUrl: './allocations.component.html',
@@ -195,15 +200,6 @@ export class AllocationsComponent {
       .sort((a, b) => orden[a.ajuste] - orden[b.ajuste] || a.docente.nombre.localeCompare(b.docente.nombre));
   }
 
-  // Materias del paralelo que el docente elegido no puede dictar por su especialidad (el botón las salta)
-  readonly fueraDeEspecialidad = computed(() => {
-    const docente = this.docentes.value().find((d) => d.id === +this.docenteParaTodas());
-    if (!docente) return [] as string[];
-    return this.filas()
-      .filter((f) => ajusteDocente(docente.especialidad, f.materia) === 'no')
-      .map((f) => f.materia.nombre);
-  });
-
   readonly resumen = computed(() => {
     const total = this.grupos().reduce(
       (s, g) => s + g.paralelos.reduce((t, p) => t + p.total, 0),
@@ -264,41 +260,87 @@ export class AllocationsComponent {
     }
   }
 
-  // ---------- Un docente para todas las materias (en primaria, el profesor de aula) ----------
-  readonly docenteParaTodas = signal('0');
-  readonly reemplazar = signal(false);
-  readonly asignandoTodas = signal(false);
-  readonly pendientesParaTodas = computed(() => this.materiasDelBoton().length);
-  private materiasDelBoton(): number[] {
-    const fuera = new Set(this.fueraDeEspecialidad());
-    const filas = this.filas().filter((f) => !fuera.has(f.materia.nombre));
-    return materiasParaAsignar(filas, +this.docenteParaTodas(), this.reemplazar());
+  // ---------- Asignación automática (como el armado de horarios) ----------
+  // Paralelo que se está llenando ('todos': todos los paralelos); las filas nuevas se resaltan un momento
+  readonly armando = signal<number | 'todos' | null>(null);
+  readonly recienAsignadas = signal<Set<string>>(new Set());
+  readonly avance = signal({ hechas: 0, total: 0 });
+  readonly faWandMagicSparkles = faWandMagicSparkles;
+
+  readonly pendientesDelParalelo = computed(() => this.filas().filter((f) => !f.docenteId).length);
+  readonly pendientesTotales = computed(() => this.resumen().total - this.resumen().asignadas);
+
+  armar(paraleloId: number): void {
+    void this.asignarAutomatico([paraleloId], paraleloId);
   }
 
-  async asignarTodas(): Promise<void> {
-    const p = this.seleccionado();
+  armarTodos(): void {
+    if (!confirm('¿Asignar automáticamente los docentes de todos los paralelos? Se elige a cada docente por su especialidad, su grado y su carga. Solo se llenan las materias sin docente: lo que ya pusiste se queda.')) return;
+    void this.asignarAutomatico(this.paralelos.value().map((p) => p.id), 'todos');
+  }
+
+  private async asignarAutomatico(paraleloIds: number[], quien: number | 'todos'): Promise<void> {
     const gestion = this.gestion.value();
-    const docenteId = +this.docenteParaTodas();
-    const docente = this.docentes.value().find((d) => d.id === docenteId);
-    if (!p || !gestion || !docente) return;
-    const ids = this.materiasDelBoton();
-    if (!ids.length) return;
-    this.asignandoTodas.set(true);
+    if (!gestion) return;
+    const elegidos = new Set(paraleloIds);
+    const { propuestas, faltantes } = proponerAsignaciones({
+      paralelos: this.paralelos.value().filter((p) => elegidos.has(p.id)),
+      todosLosParalelos: this.paralelos.value(),
+      materias: this.materias.value(),
+      docentes: this.docentes.value(),
+      asignaciones: this.asignaciones.value(),
+      clases: this.clases.value(),
+      horasMaximas: HORAS_COMPLETAS,
+    });
+    this.armando.set(quien);
+    this.avance.set({ hechas: 0, total: propuestas.length });
     let hechas = 0;
     try {
-      for (const materiaId of ids) {
-        await firstValueFrom(this.academico.assignTeacher(this.espacioId, gestion.id, p.id, materiaId, docenteId));
-        hechas++;
+      // De a cinco a la vez para que «Asignar todos» no tarde un minuto
+      for (let i = 0; i < propuestas.length; i += 5) {
+        await Promise.all(
+          propuestas.slice(i, i + 5).map(async (x) => {
+            await firstValueFrom(this.academico.assignTeacher(this.espacioId, gestion.id, x.paraleloId, x.materiaId, x.docenteId));
+            hechas++;
+            this.avance.set({ hechas, total: propuestas.length });
+          }),
+        );
       }
-      this.avisos.success(`${docente.nombre} quedó en ${hechas} ${hechas === 1 ? 'materia' : 'materias'} de ${paraleloLabel(p)}.`);
-      this.docenteParaTodas.set('0');
+      this.recienAsignadas.set(new Set(propuestas.map((x) => `${x.paraleloId}:${x.materiaId}`)));
+      setTimeout(() => this.recienAsignadas.set(new Set()), 2500);
+      if (!propuestas.length && !faltantes.length) this.avisos.success('No había materias sin docente.');
+      else if (propuestas.length) {
+        const docentes = new Set(propuestas.map((x) => x.docenteId)).size;
+        this.avisos.success(
+          quien === 'todos'
+            ? `Listo: ${propuestas.length} materias asignadas a ${docentes} docentes en ${new Set(propuestas.map((x) => x.paraleloId)).size} paralelos.`
+            : `Listo: ${propuestas.length} ${propuestas.length === 1 ? 'materia asignada' : 'materias asignadas'}.`,
+        );
+      }
+      this.ultimosFaltantes.set(faltantes);
     } catch (error) {
-      this.avisos.error(`${hechas ? `Se asignaron ${hechas} de ${ids.length}. ` : ''}${getErrorMessage(error)}`);
+      this.avisos.error(`${hechas ? `Se asignaron ${hechas} de ${propuestas.length}. ` : ''}${getErrorMessage(error)}`);
     } finally {
-      this.asignandoTodas.set(false);
+      this.armando.set(null);
       this.asignaciones.reload();
     }
   }
+
+  // Lo que no se pudo asignar en el último armado, en palabras y por paralelo
+  readonly ultimosFaltantes = signal<Faltante[]>([]);
+  readonly faltantesDelParalelo = computed(() => {
+    const p = this.seleccionado();
+    const materia = new Map(this.materias.value().map((m) => [m.id, m.nombre]));
+    const sinDocente = new Set(this.filas().filter((f) => !f.docenteId).map((f) => f.materia.id));
+    const motivo: Record<MotivoFaltante, string> = {
+      'sin-especialidad': 'ningún docente tiene esa especialidad',
+      'sin-profesor-de-grado': `no hay profesor de aula de ${p ? gradoLabel(p.nivel, p.grado) : 'este grado'}`,
+      'sin-horas': 'quienes la dictan ya tienen la carga completa o clase a esa hora',
+    };
+    return this.ultimosFaltantes()
+      .filter((f) => f.paraleloId === p?.id && sinDocente.has(f.materiaId))
+      .map((f) => ({ materia: materia.get(f.materiaId) ?? 'Materia', motivo: motivo[f.motivo] }));
+  });
 
   // Choques de horario del paralelo elegido, en palabras, para que la dirección los ajuste
   readonly choques = computed(() => {
