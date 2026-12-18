@@ -41,7 +41,7 @@ import { type FormularioPermiso, StaffLeaveFormComponent } from './staff-leave-f
             </header>
             <p class="motivo">{{ p.motivo }}</p>
             @if (p.archivoId) {
-              <button type="button" class="respaldo-ver" (click)="verRespaldo(p.archivoId)"><fa-icon [icon]="faPaperclip" /> {{ p.archivo }}</button>
+              <button type="button" class="respaldo-ver" (click)="verRespaldo(p.archivoId)"><fa-icon [icon]="faPaperclip" /> <span class="archivo-nombre" [title]="p.archivo">{{ p.archivo }}</span></button>
             }
             @if (p.reemplazo) {
               <p class="reemplazo"><fa-icon [icon]="faUserGroup" /> Te reemplaza <strong>{{ p.reemplazo.nombre }}</strong></p>

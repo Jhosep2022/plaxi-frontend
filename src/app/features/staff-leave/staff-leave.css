@@ -1,11 +1,12 @@
 /* Staff permissions: cards for "Mis permisos" and for the direction */
 .permisos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
   gap: 14px;
 }
 
 .permiso {
+  min-width: 0;
   display: grid;
   gap: 10px;
   align-content: start;
@@ -30,6 +31,7 @@
 }
 
 .persona {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -98,4 +100,37 @@
 
 .pestanas {
   margin-bottom: 14px;
+}
+
+/* El estado no se sale de la tarjeta y el nombre largo del archivo se corta con «…» */
+.permiso header .ui-badge {
+  flex-shrink: 0;
+}
+
+.respaldo-ver {
+  min-width: 0;
+}
+
+.archivo-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.archivo-ver {
+  flex-shrink: 0;
+  font-weight: bold;
+  color: var(--dark-blue);
+}
+
+app-list-search {
+  display: block;
+  max-width: 420px;
+  margin-bottom: 14px;
+}
+
+app-pagination {
+  display: block;
+  margin-top: 14px;
 }

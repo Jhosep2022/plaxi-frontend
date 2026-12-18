@@ -230,3 +230,20 @@ tr.recien td {
 @media (prefers-reduced-motion: reduce) {
   tr.recien td { animation: none; }
 }
+
+.traer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  border: 2px solid var(--lime-green);
+}
+
+.traer p {
+  margin: 4px 0 0;
+  max-width: 760px;
+  color: var(--muted);
+  font-size: 13px;
+}

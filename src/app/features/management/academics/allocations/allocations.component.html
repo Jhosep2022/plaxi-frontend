@@ -45,6 +45,15 @@
       </app-empty-state>
     </div>
   } @else {
+    @if (anterior(); as a) {
+      <div class="ui-card traer">
+        <div>
+          <strong>¿Seguimos con los docentes de {{ a.anio }}?</strong>
+          <p>En inicial y secundaria cada docente se queda en su paralelo; en primaria el profesor de aula sube con su curso (el de 6.º vuelve a 1.º). También se trae el horario. Después puedes cambiar lo que quieras o completar con «Asignar automáticamente».</p>
+        </div>
+        <button type="button" class="ui-btn" [disabled]="trayendo()" (click)="traerDeAnterior()">{{ trayendo() ? 'Trayendo…' : 'Traer de ' + a.anio }}</button>
+      </div>
+    }
     <div class="distribucion">
       <!-- Lista de paralelos -->
       <aside class="ui-card lista">

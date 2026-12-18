@@ -28,7 +28,7 @@ import {
   gradoLabel,
   paraleloLabel,
 } from '../../../../core/models/academics.model';
-import { AcademicsService } from '../../../../services/academics.service';
+import { AcademicsService, resumenHerencia } from '../../../../services/academics.service';
 import { SchedulesService } from '../../../../services/schedules.service';
 import { choquesDelParalelo } from './teacher-clashes';
 import { type Faltante, type MotivoFaltante, proponerAsignaciones } from './auto-assign';
@@ -341,6 +341,31 @@ export class AllocationsComponent {
       .filter((f) => f.paraleloId === p?.id && sinDocente.has(f.materiaId))
       .map((f) => ({ materia: materia.get(f.materiaId) ?? 'Materia', motivo: motivo[f.motivo] }));
   });
+
+  // Gestión sin docentes: se pueden traer de la anterior (en primaria el profesor de aula sube con su curso)
+  readonly anterior = computed(() => {
+    const g = this.gestion.value();
+    if (!g || this.asignaciones.value().length) return null;
+    const previas = this.years.value().filter((y) => y.anio < g.anio).sort((a, b) => b.anio - a.anio);
+    return previas[0] ?? null;
+  });
+  readonly trayendo = signal(false);
+  async traerDeAnterior(): Promise<void> {
+    const g = this.gestion.value();
+    if (!g) return;
+    this.trayendo.set(true);
+    try {
+      const h = await firstValueFrom(this.academico.inheritAcademicYear(g.id));
+      this.avisos.success(resumenHerencia(h) ?? 'La gestión anterior no tenía docentes asignados para traer.');
+      this.paralelos.reload();
+      this.asignaciones.reload();
+      this.clases.reload();
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    } finally {
+      this.trayendo.set(false);
+    }
+  }
 
   // Choques de horario del paralelo elegido, en palabras, para que la dirección los ajuste
   readonly choques = computed(() => {

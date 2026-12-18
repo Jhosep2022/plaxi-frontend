@@ -37,7 +37,10 @@ const hastaDiez = (n: number): number => Math.min(10, Math.max(1, Math.trunc(n) 
     @if (config.value(); as c) {
       <form class="config" (submit)="$event.preventDefault(); guardar()">
         @if (!c.configured) {
-          <p class="ui-aviso">Todavía no configuraste las pensiones de esta gestión. Al guardar, Aulix crea las cuotas de todos los estudiantes inscritos.</p>
+          <div class="ui-aviso sin-config">
+            <span>Todavía no hay pensiones en esta gestión. Lo normal es seguir con los mismos montos del año anterior: tráelos y cambia solo lo que suba.</span>
+            <button type="button" class="ui-btn" [disabled]="trayendo()" (click)="traerDeAnterior()">{{ trayendo() ? 'Trayendo…' : 'Usar la configuración del año anterior' }}</button>
+          </div>
         }
         <section class="ui-card">
           <h3>Monto de la pensión mensual</h3>
@@ -145,6 +148,24 @@ export class PensionConfigComponent {
 
   readonly gestionId = input.required<number>();
   readonly guardada = output<void>();
+
+  // Copia la configuración de la gestión anterior (y crea las cuotas de los inscritos)
+  readonly trayendo = signal(false);
+  async traerDeAnterior(): Promise<void> {
+    this.trayendo.set(true);
+    try {
+      const h = await firstValueFrom(this.academico.inheritAcademicYear(this.gestionId()));
+      if (h.pensiones) {
+        this.avisos.success(`Listo: las pensiones siguen como en ${h.desde}. Si algo cambió, edítalo y guarda.`);
+        this.config.reload();
+        this.guardada.emit();
+      } else this.avisos.error('La gestión anterior no tiene pensiones configuradas: llénalas aquí una sola vez.');
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    } finally {
+      this.trayendo.set(false);
+    }
+  }
 
   readonly faFloppyDisk = faFloppyDisk;
   readonly faTrash = faTrash;

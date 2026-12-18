@@ -28,13 +28,27 @@
               }}</span>
             </div>
           </div>
-          <button
-            type="button"
-            class="ui-btn ui-btn--secundario"
-            (click)="editar(g)"
-          >
-            <fa-icon [icon]="faPen" /> Editar periodos
-          </button>
+          <div class="acciones-activa">
+            @if (g.anio > (anioMasAntiguo() ?? g.anio)) {
+              <button
+                type="button"
+                class="ui-btn ui-btn--secundario"
+                [disabled]="trayendo() === g.id"
+                (click)="heredar(g)"
+                [pTooltip]="'Trae de la gestión anterior lo que a ' + g.anio + ' le falte: paralelos, docentes (en primaria el profesor de aula sube con su curso; en inicial y secundaria se quedan), horario y pensiones. No cambia lo que ya cargaste.'"
+                tooltipPosition="bottom"
+              >
+                {{ trayendo() === g.id ? 'Trayendo…' : 'Traer de ' + (g.anio - 1) }}
+              </button>
+            }
+            <button
+              type="button"
+              class="ui-btn ui-btn--secundario"
+              (click)="editar(g)"
+            >
+              <fa-icon [icon]="faPen" /> Editar periodos
+            </button>
+          </div>
         </header>
 
         <ol class="periodos">
@@ -128,6 +142,18 @@
                     >
                   </td>
                   <td class="derecha">
+                    @if (g.anio > (anioMasAntiguo() ?? g.anio)) {
+                      <button
+                        type="button"
+                        class="ui-btn ui-btn--secundario chico"
+                        [disabled]="trayendo() === g.id"
+                        (click)="heredar(g)"
+                        [pTooltip]="'Trae de la gestión anterior lo que a ' + g.anio + ' le falte: paralelos, docentes (en primaria el profesor de aula sube con su curso; en inicial y secundaria se quedan), horario y pensiones. No cambia lo que ya cargaste.'"
+                        tooltipPosition="left"
+                      >
+                        {{ trayendo() === g.id ? 'Trayendo…' : 'Traer de ' + (g.anio - 1) }}
+                      </button>
+                    }
                     <button
                       type="button"
                       class="ui-btn ui-btn--secundario chico"

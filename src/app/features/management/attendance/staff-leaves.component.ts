@@ -1,6 +1,8 @@
 import { fechaHoraBolivia } from '../../../core/utils/bolivia-time';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { ListSearchComponent } from '../../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../../shared/ui/pagination.component';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom, forkJoin, map } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -25,7 +27,7 @@ import { getErrorMessage } from '../academics/academics.ui';
 @Component({
   selector: 'app-staff-leaves',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, PageHeaderComponent, DrawerComponent, EmptyStateComponent, ApiLoadStateComponent, AvatarComponent, StaffLeaveFormComponent, ...SELECT],
+  imports: [FaIconComponent, PageHeaderComponent, DrawerComponent, EmptyStateComponent, ApiLoadStateComponent, ListSearchComponent, PaginationComponent, AvatarComponent, StaffLeaveFormComponent, ...SELECT],
   styleUrls: ['../../staff-leave/staff-leave.css'],
   template: `
     <app-page-header miga="Asistencia" titulo="Permisos del personal" descripcion="Docentes y secretaría piden permiso por días o por horas. Al aprobarlo puedes asignar quién cubre las clases; esos días no cuentan como falta ni atraso.">
@@ -38,8 +40,9 @@ import { getErrorMessage } from '../academics/academics.ui';
       <button type="button" role="tab" class="ui-tab" [class.activa]="vista() === 'historial'" (click)="vista.set('historial')">Historial</button>
     </div>
 
+    <app-list-search label="Buscar por nombre, motivo o fecha" [(value)]="buscar" [count]="filtrados().length" [total]="visibles().length" units="permisos" />
     <div class="permisos">
-      @for (p of visibles(); track p.id) {
+      @for (p of enPagina(); track p.id) {
         <article class="ui-card permiso">
           <header>
             <div class="persona">
@@ -54,7 +57,7 @@ import { getErrorMessage } from '../academics/academics.ui';
           </header>
           <p class="motivo">{{ p.motivo }}</p>
           @if (p.archivoId) {
-            <button type="button" class="respaldo-ver" (click)="verRespaldo(p.archivoId)"><fa-icon [icon]="faPaperclip" /> {{ p.archivo }} · Ver</button>
+            <button type="button" class="respaldo-ver" (click)="verRespaldo(p.archivoId)"><fa-icon [icon]="faPaperclip" /> <span class="archivo-nombre" [title]="p.archivo">{{ p.archivo }}</span> <span class="archivo-ver">Ver</span></button>
           }
           @if (p.reemplazo) {
             <p class="reemplazo"><fa-icon [icon]="faUserGroup" /> Lo reemplaza <strong>{{ p.reemplazo.nombre }}</strong></p>
@@ -72,10 +75,13 @@ import { getErrorMessage } from '../academics/academics.ui';
         </article>
       } @empty {
         @if (!permisos.isLoading()) {
-          <div class="ui-card"><app-empty-state [icono]="faCalendarXmark" [titulo]="vista() === 'pendientes' ? 'No hay permisos por responder' : 'Todavía no hay permisos'" texto="Cuando un docente o la secretaría pida permiso, aparecerá aquí." /></div>
+          <div class="ui-card"><app-empty-state [icono]="faCalendarXmark" [titulo]="buscar() ? 'Ningún permiso coincide con «' + buscar() + '»' : vista() === 'pendientes' ? 'No hay permisos por responder' : 'Todavía no hay permisos'" texto="Cuando un docente o la secretaría pida permiso, aparecerá aquí." /></div>
         }
       }
     </div>
+    @if (paginas() > 1) {
+      <app-pagination label="Páginas de permisos" [pageCount]="paginas()" [(page)]="pagina" />
+    }
 
     <!-- Aprobar, con reemplazo -->
     <app-drawer [abierto]="!!aprobando()" [titulo]="'Aprobar el permiso de ' + (aprobando()?.persona?.nombre ?? '')" [subtitulo]="aprobando() ? rango(aprobando()!) : ''" (cerrar)="!trabajando() && aprobando.set(null)">
@@ -149,6 +155,20 @@ export class StaffLeavesComponent {
 
   readonly vista = signal<'pendientes' | 'historial'>('pendientes');
   readonly pendientes = computed(() => this.permisos.value().filter((p) => p.estado === 'pendiente'));
+  // Buscador y páginas (8 por página, en dos columnas)
+  readonly buscar = signal('');
+  readonly filtrados = computed(() => {
+    const t = sinTildes(this.buscar());
+    return this.visibles().filter(
+      (p) => !t || sinTildes(`${p.persona.nombre} ${p.motivo} ${this.rango(p)} ${this.estado[p.estado].label} ${p.reemplazo?.nombre ?? ''}`).includes(t),
+    );
+  });
+  readonly pagina = linkedSignal({ source: () => [this.buscar(), this.vista()], computation: () => 1 });
+  readonly paginas = computed(() => Math.max(1, Math.ceil(this.filtrados().length / 8)));
+  readonly enPagina = computed(() => {
+    const n = Math.min(this.pagina(), this.paginas());
+    return this.filtrados().slice((n - 1) * 8, n * 8);
+  });
   readonly visibles = computed(() => (this.vista() === 'pendientes' ? this.pendientes() : this.permisos.value().filter((p) => p.estado !== 'pendiente')));
 
   readonly trabajando = signal<number | 'nuevo' | null>(null);
@@ -222,3 +242,10 @@ export class StaffLeavesComponent {
     }
   }
 }
+
+const sinTildes = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
