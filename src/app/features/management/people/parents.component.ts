@@ -180,6 +180,20 @@ export class ParentsComponent {
     if (elegido) untracked(() => this.busqueda.set(elegido.nombre));
   });
 
+  // ?nuevoPara= (desde «Sin tutor registrado» en Personas → Estudiantes): abre el formulario de nuevo
+  // apoderado con ese estudiante ya elegido, una sola vez y cuando la lista de estudiantes ya cargó
+  readonly nuevoPara = input<string>();
+  private nuevoAbierto = false;
+  private readonly abrirNuevoPara = effect(() => {
+    const id = Number(this.nuevoPara()) || 0;
+    if (!id || this.nuevoAbierto || !this.estudiantes.value().some((e) => e.id === id)) return;
+    this.nuevoAbierto = true;
+    untracked(() => {
+      this.startNewParent();
+      this.hijos.set([{ estudianteId: String(id), parentesco: 'madre' }]);
+    });
+  });
+
   readonly conteo = computed(() => {
     const conTutor = new Set(this.vinculos.value().map((v) => v.estudianteId));
     return {

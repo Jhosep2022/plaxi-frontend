@@ -142,7 +142,8 @@
                     }
                   </span>
                 } @else {
-                  <span class="ui-badge alerta">Sin tutor registrado</span>
+                  <a class="ui-badge alerta tutor-falta" routerLink="../padres" [queryParams]="{ nuevoPara: e.id }"
+                    pTooltip="Registrar a su padre, madre o tutor" tooltipPosition="top">Sin tutor registrado · Registrar</a>
                 }
               </td>
               <td>
