@@ -95,8 +95,12 @@
             (click)="spaceDropdown.toggle()"
             aria-haspopup="menu"
             [attr.aria-expanded]="spaceDropdown.open()">
-            <span class="espacio-icono">
-              <fa-icon [icon]="espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
+            <span class="espacio-icono" [class.con-logo]="logo() && !logoRoto()">
+              @if (logo() && !logoRoto()) {
+                <img [src]="logo()" alt="" (error)="logoRoto.set(true)" />
+              } @else {
+                <fa-icon [icon]="espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
+              }
             </span>
             <span class="espacio-texto">
               <strong>{{ espacio.nombre }}</strong>

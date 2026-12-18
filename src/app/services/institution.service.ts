@@ -1,6 +1,6 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { map, Observable, switchMap, throwError } from 'rxjs';
+import { inject, Injectable, signal } from '@angular/core';
+import { catchError, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SessionService } from '../core/auth/session.service';
 import type { Institution, InstitutionSummary } from '../core/models/institution.model';
@@ -12,6 +12,16 @@ export class InstitutionService {
   private readonly http = inject(HttpClient);
   private readonly storageHttp = new HttpClient(inject(HttpBackend));
   private readonly session = inject(SessionService);
+  // Sube cada vez que cambia el logo, para que el menú lateral lo vuelva a pedir
+  readonly logoVersion = signal(0);
+
+  // Logo del colegio para el menú lateral (URL firmada; vacío si no tiene o si falla)
+  getLogo(spaceId: number): Observable<string> {
+    return this.http.get<{ logo?: string }>(this.urlFor(spaceId)).pipe(
+      map((response) => response.logo ?? ''),
+      catchError(() => of('')),
+    );
+  }
 
   getDetails(spaceId: number): Observable<Institution> {
     return this.http.get<Partial<Institution>>(this.urlFor(spaceId)).pipe(map((response) => {
@@ -33,7 +43,7 @@ export class InstitutionService {
   save(institution: Institution, logoFile?: File | null): Observable<Institution> {
     const { id, logo: _logo, ...fields } = institution;
     return this.http.put(this.urlFor(id), { ...fields, nombre: fields.nombre.trim() }).pipe(
-      switchMap(() => logoFile === undefined ? this.getDetails(id) : this.saveLogo(id, logoFile)),
+      switchMap(() => logoFile === undefined ? this.getDetails(id) : this.saveLogo(id, logoFile).pipe(tap(() => this.logoVersion.update((v) => v + 1)))),
     );
   }
 

@@ -24,6 +24,7 @@ import { SPACE_ROLE_LABEL, SPACE_TYPE_LABEL } from '../../core/models/space.mode
 import { subjectIcon } from '../../shared/ui/academic-icons';
 import { SelectComponent } from '../../shared/ui/select.component';
 import { AccountProfileService } from '../../services/account-profile.service';
+import { InstitutionService } from '../../services/institution.service';
 import type { UserProfile } from '../../core/models/profile.model';
 import { NavItem, NavModule, navegacion } from './sidebar.navigation';
 import { NotificationBellComponent } from '../../shared/dashboard/notification-bell.component';
@@ -46,6 +47,7 @@ export class SidebarComponent {
   protected readonly session = inject(SessionService);
   private perfilService = inject(AccountProfileService);
   private injector = inject(Injector);
+  private institucion = inject(InstitutionService);
 
   // Íconos usados directamente en la plantilla
   readonly faAnglesLeft = faAnglesLeft;
@@ -65,6 +67,16 @@ export class SidebarComponent {
   // Espacio y rol activos (el layout se recrea al cambiar de espacio)
   readonly membresia = this.session.activeMembership;
   readonly espacio = computed(() => this.membresia()?.espacio ?? null);
+  // Logo del colegio en el selector de espacio (en vez del ícono genérico)
+  private readonly logoColegio = rxResource({
+    params: () => {
+      const e = this.espacio();
+      return e?.tipo === 'colegio' ? { id: e.id, version: this.institucion.logoVersion() } : undefined;
+    },
+    stream: ({ params }) => this.institucion.getLogo(params.id),
+  });
+  readonly logo = computed(() => (this.espacio()?.tipo === 'colegio' ? (this.logoColegio.value() ?? '') : ''));
+  readonly logoRoto = linkedSignal({ source: this.logo, computation: () => false }); // vuelve a intentar si cambia la URL
   readonly rol = computed(() => this.membresia()?.rol ?? null);
   private readonly slug = computed(() => this.espacio()?.slug ?? '');
 

@@ -34,6 +34,18 @@
   color: var(--lime-green);
 }
 
+.espacio-icono.con-logo {
+  background: var(--white, #fff);
+  overflow: hidden;
+  border: 1px solid var(--border, #e5e7eb);
+}
+
+.espacio-icono img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .espacio-texto {
   flex: 1;
   min-width: 0;
