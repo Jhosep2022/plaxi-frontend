@@ -77,8 +77,15 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  /* Sin barra con flechas: se desplaza con la rueda o el dedo, y un desvanecido avisa que hay más abajo */
+  scrollbar-width: none;
+  padding-bottom: 20px; /* que el desvanecido no tape el último link */
+  box-sizing: border-box;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent);
+}
+
+.arbol::-webkit-scrollbar {
+  display: none;
 }
 
 .arbol ul {
@@ -390,7 +397,9 @@
 
 /* Tarjeta destacada */
 .panel-card {
-  margin-top: auto;
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
   padding: 16px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
@@ -427,4 +436,11 @@
 
 .card-btn:hover {
   background: var(--light-cream);
+}
+
+/* Pantallas bajas: la tarjeta de atajo se oculta para dejar todo el espacio al menú */
+@media (max-height: 860px) {
+  .panel-card {
+    display: none;
+  }
 }

@@ -119,18 +119,19 @@
       }
     </ul>
 
-    @if (tarjeta(); as t) {
-      @if (!collapsed()) {
-        <!-- Tarjeta destacada (según el rol y el tipo de espacio) -->
-        <div class="panel-card">
-          <fa-icon [icon]="faWandMagicSparkles" class="card-icon" />
-          <h4>{{ t.titulo }}</h4>
-          <p>{{ t.texto }}</p>
-          <a class="card-btn" [routerLink]="link(t.ruta)">{{ t.boton }}</a>
-        </div>
-      }
-    }
   </nav>
+
+  @if (tarjeta(); as t) {
+    @if (!collapsed()) {
+      <!-- Tarjeta destacada (según el rol y el tipo de espacio) -->
+      <div class="panel-card">
+        <fa-icon [icon]="faWandMagicSparkles" class="card-icon" />
+        <h4>{{ t.titulo }}</h4>
+        <p>{{ t.texto }}</p>
+        <a class="card-btn" [routerLink]="link(t.ruta)">{{ t.boton }}</a>
+      </div>
+    }
+  }
 
   <!-- Pie: crear curso (academia), avisos y la cuenta -->
   <footer class="pie">

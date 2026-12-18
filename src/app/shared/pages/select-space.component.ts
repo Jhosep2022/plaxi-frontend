@@ -1,4 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { forkJoin, map, of } from 'rxjs';
+import { InstitutionService } from '../../services/institution.service';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowRight, faChalkboardTeacher, faKey, faSchool, faSignOutAlt } from '@fortawesome/free-solid-svg-icons';
@@ -24,7 +27,13 @@ import { SPACE_ROLE_LABEL, SPACE_TYPE_LABEL } from '../../core/models/space.mode
             @for (m of session.memberships(); track m.espacio.id) {
               <li>
                 <a class="ui-card espacio" [routerLink]="session.homeRoute(m)">
-                  <span class="logo-espacio" [class.academia]="m.espacio.tipo === 'academia'"><fa-icon [icon]="m.espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" /></span>
+                  <span class="logo-espacio" [class.academia]="m.espacio.tipo === 'academia'" [class.con-logo]="logos().get(m.espacio.id)">
+                    @if (logos().get(m.espacio.id); as logo) {
+                      <img [src]="logo" alt="" />
+                    } @else {
+                      <fa-icon [icon]="m.espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
+                    }
+                  </span>
                   <span class="texto">
                     <strong>{{ m.espacio.nombre }}</strong>
                     <small>{{ spaceTypeLabel[m.espacio.tipo] }}</small>
@@ -71,6 +80,8 @@ import { SPACE_ROLE_LABEL, SPACE_TYPE_LABEL } from '../../core/models/space.mode
     .espacio { display: flex; align-items: center; gap: 16px; border: 2px solid transparent; color: var(--dark-blue); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
     .espacio:hover { border-color: var(--lime-green); transform: translateY(-2px); }
     .logo-espacio { width: 56px; height: 56px; display: grid; place-items: center; flex-shrink: 0; border-radius: 16px; background: var(--dark-blue); color: var(--lime-green); font-size: 22px; }
+    .logo-espacio.con-logo { background: #fff; border: 1px solid var(--line, #ececf0); overflow: hidden; }
+    .logo-espacio img { width: 100%; height: 100%; object-fit: cover; }
     .logo-espacio.academia { background: var(--light-cream); color: var(--dark-blue); }
     .texto { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1; min-width: 0; }
     .texto strong { font-size: 17px; }
@@ -88,6 +99,17 @@ import { SPACE_ROLE_LABEL, SPACE_TYPE_LABEL } from '../../core/models/space.mode
 })
 export class SelectSpaceComponent {
   protected readonly session = inject(SessionService);
+  private readonly institucion = inject(InstitutionService);
+
+  // Logo de cada colegio (el que se subió en Institución); sin logo se ve el ícono
+  private readonly logosRecurso = rxResource({
+    params: () => this.session.memberships().filter((m) => m.espacio.tipo === 'colegio').map((m) => m.espacio.id),
+    stream: ({ params: ids }) =>
+      ids.length
+        ? forkJoin(ids.map((id) => this.institucion.getLogo(id).pipe(map((logo) => [id, logo] as const)))).pipe(map((pares) => new Map(pares.filter(([, logo]) => logo))))
+        : of(new Map<number, string>()),
+  });
+  protected readonly logos = computed(() => this.logosRecurso.value() ?? new Map<number, string>());
   private router = inject(Router);
 
   readonly roleLabel = SPACE_ROLE_LABEL;
