@@ -137,11 +137,13 @@ export class SidebarComponent {
     { initialValue: this.router.url }
   );
 
-  // Módulo activo: sigue a la ruta, pero se puede cambiar a mano desde el riel
-  readonly activeModuleId = linkedSignal(() => this.moduloParaUrl(this.url()));
-  readonly activeModule = computed(
-    () => this.modules().find((m) => m.id === this.activeModuleId()) ?? this.modules()[0]
-  );
+  // Módulo de la ruta actual: queda abierto y marcado en el árbol
+  readonly moduloActivo = computed(() => this.moduloParaUrl(this.url()));
+  // Grupos abiertos del árbol: el del módulo actual se abre solo; los demás, a mano
+  readonly abiertos = linkedSignal<string, ReadonlySet<string>>({
+    source: this.moduloActivo,
+    computation: (id, previo) => new Set([...(previo?.value ?? []), id]),
+  });
 
   readonly collapsed = signal(this.readCollapsed());
 
@@ -158,11 +160,29 @@ export class SidebarComponent {
     return `/${this.slug()}/${route}`;
   }
 
-  selectModule(id: string): void {
-    this.activeModuleId.set(id);
-    if (this.collapsed()) {
-      this.setCollapsed(false);
-    }
+  // Un módulo con un solo link (Inicio, Pensiones…) se muestra como link directo, sin abrir nada
+  esDirecto(modulo: NavModule): boolean {
+    const [seccion, ...resto] = modulo.sections;
+    return !resto.length && !seccion.title && !seccion.misCursos && seccion.items.length === 1;
+  }
+
+  abierto(id: string): boolean {
+    return this.abiertos().has(id);
+  }
+
+  alternarGrupo(id: string): void {
+    this.abiertos.update((actual) => {
+      const nuevo = new Set(actual);
+      if (nuevo.has(id)) nuevo.delete(id);
+      else nuevo.add(id);
+      return nuevo;
+    });
+  }
+
+  // Desde el menú contraído: lo abre con ese grupo desplegado
+  abrirModulo(id: string): void {
+    this.abiertos.update((actual) => new Set([...actual, id]));
+    this.setCollapsed(false);
   }
 
   toggleCollapsed(): void {

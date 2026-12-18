@@ -2,113 +2,346 @@
   display: flex;
   height: 100%;
   flex-shrink: 0;
-  --rail-w: 72px;
-  --panel-w: 248px;
+  --ancho: 264px;
+  --ancho-contraido: 72px;
   --muted: #6b6b80;
   --line: #ececf0;
   --hover: #f5f5f8;
+  --tenue: rgba(255, 255, 255, 0.62);
+  --linea-oscura: rgba(255, 255, 255, 0.1);
 }
 
+/* Un solo panel azul noche: cabecera, colegio, árbol de módulos y la cuenta al pie */
 .sidebar {
-  display: flex;
+  width: var(--ancho);
   height: 100%;
-}
-
-/* ---------- Riel de íconos ---------- */
-.rail {
-  width: var(--rail-w);
-  background: var(--dark-blue);
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  padding: 16px 12px;
+  box-sizing: border-box;
+  background: var(--dark-blue);
+  color: var(--text-light);
+  transition: width 0.18s ease;
+}
+
+.sidebar.collapsed {
+  width: var(--ancho-contraido);
+  padding: 16px 10px;
   align-items: center;
-  gap: 8px;
-  padding: 18px 0;
+}
+
+/* ---------- Cabecera ---------- */
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
   box-sizing: border-box;
 }
 
-.rail-logo {
-  margin-bottom: 12px;
-}
-
-.rail-logo img {
-  width: 40px;
-}
-
-.rail-modules {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
+.collapsed .cabecera {
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 0;
 }
 
-.rail-btn {
-  width: 44px;
-  height: 44px;
+.logo img {
+  width: 34px;
+  display: block;
+}
+
+.contraer {
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
-  border: none;
-  border-radius: 12px;
+  border: 1px solid var(--linea-oscura);
+  border-radius: 8px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 18px;
+  color: var(--tenue);
   cursor: pointer;
-  text-decoration: none;
-  transition: background-color 0.15s, color 0.15s;
 }
 
-.rail-btn:hover {
+.contraer:hover {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-light);
 }
 
-.rail-btn.active {
-  background: var(--lime-green);
-  color: var(--dark-blue);
-}
-
-.rail-btn--accent {
-  background: var(--lime-green);
-  color: var(--dark-blue);
-}
-
-.rail-btn--accent:hover {
-  background: var(--light-cream);
-  color: var(--dark-blue);
-}
-
-.rail-bottom {
-  margin-top: auto;
+/* ---------- Árbol ---------- */
+.arbol {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
-/* ---------- Avatar y menú de usuario ---------- */
-.user-menu-wrapper {
-  --action-menu-width: 210px;
+.arbol ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.modulos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.collapsed .modulos {
+  align-items: center;
+  gap: 6px;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.fila:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-light);
+}
+
+/* Módulo donde está la pantalla actual */
+.modulo.actual > .fila {
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+.modulo.actual > .fila .fila-icono {
+  color: var(--lime-green);
+}
+
+/* Link directo activo (Inicio, Pensiones…) y el ícono activo del menú contraído */
+.fila.activa {
+  background: var(--lime-green);
+  color: var(--dark-blue) !important;
+  font-weight: 700;
+}
+
+.fila.activa .fila-icono {
+  color: var(--dark-blue) !important;
+}
+
+.fila-icono {
+  width: 18px;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.fila-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila-flecha {
+  font-size: 11px;
+  opacity: 0.7;
+  transition: transform 0.15s ease;
+}
+
+.fila-flecha.girada {
+  transform: rotate(-90deg);
+}
+
+.solo-icono {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  font-size: 17px;
+}
+
+/* Hijos: línea a la izquierda, como un árbol de carpetas */
+.hijos {
+  margin: 2px 0 8px 19px;
+  padding-left: 12px;
+  border-left: 1px solid var(--linea-oscura);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hijos ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hijo {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--tenue);
+  font-size: 13.5px;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hijo:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-light);
+}
+
+.hijo.activa {
+  background: var(--lime-green);
+  color: var(--dark-blue);
+  font-weight: 700;
+}
+
+.subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 4px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cuenta {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.vacio {
+  margin: 4px 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ---------- Pie: avisos y cuenta ---------- */
+.pie {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--linea-oscura);
+}
+
+.collapsed .pie {
+  align-items: center;
+}
+
+.pie-fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pie-fila .user-menu-wrapper {
+  flex: 1;
+  min-width: 0;
+}
+
+.crear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--lime-green);
+  color: var(--dark-blue);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.crear:hover {
+  background: var(--light-cream);
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-light);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.usuario:hover {
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .avatar {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   border: 2px solid var(--lime-green);
   background: var(--light-cream);
   color: var(--dark-blue);
   font-weight: bold;
-  font-size: 14px;
-  cursor: pointer;
-  padding: 0;
+  font-size: 13px;
   overflow: hidden;
 }
 
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.usuario-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.usuario-texto strong,
+.usuario-texto small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usuario-texto strong {
+  font-size: 13px;
+}
+
+.usuario-texto small {
+  font-size: 11px;
+  color: var(--tenue);
+}
+
+/* ---------- Avatar y menú de usuario ---------- */
+.user-menu-wrapper {
+  --action-menu-width: 210px;
 }
 
 .user-menu-header {
@@ -155,121 +388,13 @@
   color: #c0392b;
 }
 
-/* ---------- Panel ---------- */
-.panel {
-  width: var(--panel-w);
-  background: var(--text-light);
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  padding: 20px 14px;
-  box-sizing: border-box;
-  overflow-y: auto;
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.panel-header h2 {
-  margin: 0;
-  font-size: 18px;
-  color: var(--dark-blue);
-}
-
-.collapse-btn {
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--text-light);
-  color: var(--dark-blue);
-  cursor: pointer;
-}
-
-.collapse-btn:hover {
-  background: var(--hover);
-}
-
-.panel-section {
-  margin-bottom: 18px;
-}
-
-.section-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0 10px;
-  font-size: 13px;
-  color: var(--dark-blue);
-}
-
-.count {
-  background: var(--hover);
-  color: var(--muted);
-  border-radius: 6px;
-  padding: 1px 6px;
-  font-size: 11px;
-}
-
-.panel-section ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.panel-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  color: #3d3d55;
-  font-size: 14px;
-  text-decoration: none;
-}
-
-.panel-link:hover {
-  background: var(--hover);
-}
-
-.panel-link.active {
-  background: var(--light-cream);
-  color: var(--dark-blue);
-  font-weight: bold;
-}
-
-.link-icon {
-  width: 16px;
-  color: var(--muted);
-}
-
-.panel-link.active .link-icon {
-  color: var(--dark-blue);
-}
-
-.link-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.empty {
-  margin: 4px 10px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
 /* Tarjeta destacada */
 .panel-card {
   margin-top: auto;
   padding: 16px;
   border-radius: 12px;
-  background: var(--dark-blue);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--linea-oscura);
   color: var(--text-light);
 }
 

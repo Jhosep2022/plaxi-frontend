@@ -1,175 +1,126 @@
 <aside class="sidebar" [class.collapsed]="collapsed()">
-  <!-- Riel de íconos: módulos principales -->
-  <nav class="rail" aria-label="Módulos">
-    <a routerLink="/" class="rail-logo" title="Aulix">
+  <!-- Cabecera: logo de Aulix y botón para contraer -->
+  <header class="cabecera">
+    <a routerLink="/" class="logo" title="Aulix">
       <img src="assets/aulix-icon-light.svg" alt="Aulix" />
     </a>
+    <button type="button" class="contraer" (click)="toggleCollapsed()"
+      [title]="collapsed() ? 'Expandir menú' : 'Contraer menú'" [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'">
+      <fa-icon [icon]="collapsed() ? faAnglesRight : faAnglesLeft" />
+    </button>
+  </header>
 
-    @if (collapsed()) {
-      <button type="button" class="rail-btn" (click)="toggleCollapsed()" title="Expandir menú" aria-label="Expandir menú">
-        <fa-icon [icon]="faAnglesRight" />
+  <!-- Selector de espacio (colegio / academia), con el logo del colegio -->
+  @if (espacio(); as espacio) {
+    <app-select #spaceDropdown class="espacio-wrapper" ariaLabel="Cambiar espacio"
+      [actionTrigger]="spaceTrigger" [actionItems]="spaceActions" />
+    <ng-template #spaceTrigger>
+      <button
+        type="button"
+        class="espacio-btn"
+        (click)="spaceDropdown.toggle()"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="spaceDropdown.open()"
+        [title]="espacio.nombre">
+        <span class="espacio-icono" [class.con-logo]="logo() && !logoRoto()">
+          @if (logo() && !logoRoto()) {
+            <img [src]="logo()" alt="" (error)="logoRoto.set(true)" />
+          } @else {
+            <fa-icon [icon]="espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
+          }
+        </span>
+        @if (!collapsed()) {
+          <span class="espacio-texto">
+            <strong>{{ espacio.nombre }}</strong>
+            @if (rol(); as rol) {
+              <small [title]="tipoLabel[espacio.tipo] + ' · ' + rolLabel[rol]">{{ tipoLabel[espacio.tipo] }} · {{ rolLabel[rol] }}</small>
+            }
+          </span>
+          <fa-icon [icon]="faChevronDown" class="espacio-chevron" />
+        }
       </button>
-    }
+    </ng-template>
+    <ng-template #spaceActions>
+      <div class="espacio-menu">
+        @for (m of session.memberships(); track m.espacio.id) {
+          <a role="menuitem" [routerLink]="session.homeRoute(m)" [class.actual]="m.espacio.id === espacio.id">
+            <fa-icon [icon]="m.espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
+            <span>{{ m.espacio.nombre }} <small>{{ rolLabel[m.rol] }}</small></span>
+          </a>
+        }
+        <a role="menuitem" routerLink="/espacios" class="todos">
+          <fa-icon [icon]="faTableCells" /> Ver todos mis espacios
+        </a>
+      </div>
+    </ng-template>
+  }
 
-    <ul class="rail-modules">
-      @for (module of modules(); track module.id) {
-        <li>
-          <button
-            type="button"
-            class="rail-btn"
-            [class.active]="module.id === activeModuleId()"
-            [attr.aria-pressed]="module.id === activeModuleId()"
-            [attr.aria-label]="module.label"
-            [title]="module.label"
-            (click)="selectModule(module.id)">
-            <fa-icon [icon]="module.icon" />
-          </button>
+  <!-- Árbol de navegación: cada módulo se abre y muestra sus pantallas -->
+  <nav class="arbol" aria-label="Navegación principal">
+    <ul class="modulos">
+      @for (modulo of modules(); track modulo.id) {
+        <li class="modulo" [class.actual]="modulo.id === moduloActivo()">
+          @if (collapsed()) {
+            <!-- Contraído: solo el ícono; al tocarlo se abre el menú con ese grupo -->
+            @if (esDirecto(modulo)) {
+              <a class="fila solo-icono" [routerLink]="link(modulo.sections[0].items[0].route)"
+                [class.activa]="modulo.id === moduloActivo()" [title]="modulo.label" [attr.aria-label]="modulo.label">
+                <fa-icon [icon]="modulo.icon" />
+              </a>
+            } @else {
+              <button type="button" class="fila solo-icono" [class.activa]="modulo.id === moduloActivo()"
+                [title]="modulo.label" [attr.aria-label]="modulo.label" (click)="abrirModulo(modulo.id)">
+                <fa-icon [icon]="modulo.icon" />
+              </button>
+            }
+          } @else if (esDirecto(modulo)) {
+            <a class="fila" [routerLink]="link(modulo.sections[0].items[0].route)"
+              routerLinkActive="activa" [routerLinkActiveOptions]="{ exact: modulo.sections[0].items[0].exact ?? false }"
+              ariaCurrentWhenActive="page">
+              <fa-icon [icon]="modulo.icon" class="fila-icono" />
+              <span class="fila-texto">{{ modulo.label }}</span>
+            </a>
+          } @else {
+            <button type="button" class="fila" (click)="alternarGrupo(modulo.id)"
+              [attr.aria-expanded]="abierto(modulo.id)" [attr.aria-controls]="'grupo-' + modulo.id">
+              <fa-icon [icon]="modulo.icon" class="fila-icono" />
+              <span class="fila-texto">{{ modulo.label }}</span>
+              <fa-icon [icon]="faChevronDown" class="fila-flecha" [class.girada]="!abierto(modulo.id)" />
+            </button>
+            @if (abierto(modulo.id)) {
+              <div class="hijos" [id]="'grupo-' + modulo.id">
+                @for (section of modulo.sections; track $index) {
+                  @if (section.title) {
+                    <p class="subtitulo">
+                      {{ section.title }}
+                      @if (section.misCursos && section.items.length) {
+                        <span class="cuenta">{{ section.items.length }}</span>
+                      }
+                    </p>
+                  }
+                  <ul>
+                    @for (item of section.items; track item.route) {
+                      <li>
+                        <a class="hijo" [routerLink]="link(item.route)" routerLinkActive="activa"
+                          [routerLinkActiveOptions]="{ exact: item.exact ?? false }" ariaCurrentWhenActive="page" [title]="item.label">
+                          {{ item.label }}
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                  @if (section.items.length === 0 && section.emptyText) {
+                    <p class="vacio">{{ section.emptyText }}</p>
+                  }
+                }
+              </div>
+            }
+          }
         </li>
       }
     </ul>
 
-    <div class="rail-bottom">
-      @if (rol() === 'docente' && espacio()?.tipo === 'academia') {
-        <a [routerLink]="link('docente/cursos/nuevo')" class="rail-btn rail-btn--accent" title="Crear curso" aria-label="Crear curso">
-          <fa-icon [icon]="faPlus" />
-        </a>
-      }
-
-      <!-- Campana de avisos (en celular va en la barra de arriba) -->
-      @if (!celular()) {
-        <app-notification-bell class="oscuro" />
-      }
-
-      <!-- Avatar + menú de usuario -->
-      <app-select #userDropdown class="user-menu-wrapper" placement="side" [ariaLabel]="'Menú de ' + fullName()"
-        [actionTrigger]="userTrigger" [actionItems]="userActions" />
-      <ng-template #userTrigger>
-        <button
-          type="button"
-          class="avatar"
-          (click)="userDropdown.toggle()"
-          aria-haspopup="menu"
-          [attr.aria-expanded]="userDropdown.open()"
-          [attr.aria-label]="'Menú de ' + fullName()">
-          @if (profile(); as p) {
-            <app-avatar [avatar]="p.avatar" [imageUrl]="p.imagenUrl" [firstName]="p.nombre" [lastName]="p.primerApellido" [size]="36" label="" />
-          } @else {
-            {{ initials() }}
-          }
-        </button>
-
-      </ng-template>
-      <ng-template #userActions>
-          <div class="user-menu">
-            <div class="user-menu-header">
-              <span class="user-name">{{ fullName() }}</span>
-              @if (rol(); as rol) {
-                <span class="user-role">{{ rolLabel[rol] }}</span>
-              }
-            </div>
-            <a role="menuitem" [routerLink]="link('perfil')">
-              <fa-icon [icon]="faUserCircle" /> Mi perfil
-            </a>
-            <a role="menuitem" [routerLink]="link('perfil/seguridad')">
-              <fa-icon [icon]="faEdit" /> Seguridad
-            </a>
-            <button type="button" role="menuitem" class="logout" (click)="logout()">
-              <fa-icon [icon]="faSignOutAlt" /> Cerrar sesión
-            </button>
-          </div>
-      </ng-template>
-    </div>
-  </nav>
-
-  <!-- Panel: navegación del módulo activo -->
-  @if (!collapsed() && activeModule(); as modulo) {
-    <nav class="panel" [attr.aria-label]="modulo.label">
-      <!-- Selector de espacio (colegio / academia) -->
-      @if (espacio(); as espacio) {
-        <app-select #spaceDropdown class="espacio-wrapper" ariaLabel="Cambiar espacio"
-          [actionTrigger]="spaceTrigger" [actionItems]="spaceActions" />
-        <ng-template #spaceTrigger>
-          <button
-            type="button"
-            class="espacio-btn"
-            (click)="spaceDropdown.toggle()"
-            aria-haspopup="menu"
-            [attr.aria-expanded]="spaceDropdown.open()">
-            <span class="espacio-icono" [class.con-logo]="logo() && !logoRoto()">
-              @if (logo() && !logoRoto()) {
-                <img [src]="logo()" alt="" (error)="logoRoto.set(true)" />
-              } @else {
-                <fa-icon [icon]="espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
-              }
-            </span>
-            <span class="espacio-texto">
-              <strong>{{ espacio.nombre }}</strong>
-              @if (rol(); as rol) {
-                <small [title]="tipoLabel[espacio.tipo] + ' · ' + rolLabel[rol]">{{ tipoLabel[espacio.tipo] }} · {{ rolLabel[rol] }}</small>
-              }
-            </span>
-            <fa-icon [icon]="faChevronDown" class="espacio-chevron" />
-          </button>
-
-        </ng-template>
-        <ng-template #spaceActions>
-            <div class="espacio-menu">
-              @for (m of session.memberships(); track m.espacio.id) {
-                <a role="menuitem" [routerLink]="session.homeRoute(m)" [class.actual]="m.espacio.id === espacio.id">
-                  <fa-icon [icon]="m.espacio.tipo === 'colegio' ? faSchool : faChalkboardTeacher" />
-                  <span>{{ m.espacio.nombre }} <small>{{ rolLabel[m.rol] }}</small></span>
-                </a>
-              }
-              <a role="menuitem" routerLink="/espacios" class="todos">
-                <fa-icon [icon]="faTableCells" /> Ver todos mis espacios
-              </a>
-            </div>
-        </ng-template>
-      }
-
-      <header class="panel-header">
-        <h2>{{ modulo.label }}</h2>
-        <button type="button" class="collapse-btn" (click)="toggleCollapsed()" title="Contraer menú" aria-label="Contraer menú">
-          <fa-icon [icon]="faAnglesLeft" />
-        </button>
-      </header>
-
-      <div class="panel-body">
-        @for (section of modulo.sections; track $index) {
-          <section class="panel-section">
-            @if (section.title) {
-              <h3 class="section-title">
-                {{ section.title }}
-                @if (section.misCursos) {
-                  <span class="count">{{ section.items.length }}</span>
-                }
-              </h3>
-            }
-
-            <ul>
-              @for (item of section.items; track item.route) {
-                <li>
-                  <a
-                    class="panel-link"
-                    [routerLink]="link(item.route)"
-                    routerLinkActive="active"
-                    [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
-                    ariaCurrentWhenActive="page">
-                    <fa-icon [icon]="item.icon" class="link-icon" />
-                    <span class="link-label">{{ item.label }}</span>
-                  </a>
-                </li>
-              }
-            </ul>
-
-            @if (section.items.length === 0 && section.emptyText) {
-              <p class="empty">{{ section.emptyText }}</p>
-            }
-          </section>
-        }
-      </div>
-
-      @if (tarjeta(); as t) {
+    @if (tarjeta(); as t) {
+      @if (!collapsed()) {
         <!-- Tarjeta destacada (según el rol y el tipo de espacio) -->
         <div class="panel-card">
           <fa-icon [icon]="faWandMagicSparkles" class="card-icon" />
@@ -178,6 +129,75 @@
           <a class="card-btn" [routerLink]="link(t.ruta)">{{ t.boton }}</a>
         </div>
       }
-    </nav>
-  }
+    }
+  </nav>
+
+  <!-- Pie: crear curso (academia), avisos y la cuenta -->
+  <footer class="pie">
+    @if (rol() === 'docente' && espacio()?.tipo === 'academia') {
+      <a [routerLink]="link('docente/cursos/nuevo')" class="crear" title="Crear curso" aria-label="Crear curso">
+        <fa-icon [icon]="faPlus" />
+        @if (!collapsed()) {
+          <span>Crear curso</span>
+        }
+      </a>
+    }
+
+    <div class="pie-fila">
+      <app-select #userDropdown class="user-menu-wrapper" placement="side" [ariaLabel]="'Menú de ' + fullName()"
+        [actionTrigger]="userTrigger" [actionItems]="userActions" />
+      <!-- Campana de avisos (en celular va en la barra de arriba) -->
+      @if (!celular() && !collapsed()) {
+        <app-notification-bell class="oscuro" />
+      }
+    </div>
+    @if (!celular() && collapsed()) {
+      <app-notification-bell class="oscuro" />
+    }
+
+    <ng-template #userTrigger>
+      <button
+        type="button"
+        class="usuario"
+        (click)="userDropdown.toggle()"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="userDropdown.open()"
+        [attr.aria-label]="'Menú de ' + fullName()">
+        <span class="avatar">
+          @if (profile(); as p) {
+            <app-avatar [avatar]="p.avatar" [imageUrl]="p.imagenUrl" [firstName]="p.nombre" [lastName]="p.primerApellido" [size]="32" label="" />
+          } @else {
+            {{ initials() }}
+          }
+        </span>
+        @if (!collapsed()) {
+          <span class="usuario-texto">
+            <strong>{{ fullName() }}</strong>
+            @if (rol(); as rol) {
+              <small>{{ rolLabel[rol] }}</small>
+            }
+          </span>
+        }
+      </button>
+    </ng-template>
+    <ng-template #userActions>
+      <div class="user-menu">
+        <div class="user-menu-header">
+          <span class="user-name">{{ fullName() }}</span>
+          @if (rol(); as rol) {
+            <span class="user-role">{{ rolLabel[rol] }}</span>
+          }
+        </div>
+        <a role="menuitem" [routerLink]="link('perfil')">
+          <fa-icon [icon]="faUserCircle" /> Mi perfil
+        </a>
+        <a role="menuitem" [routerLink]="link('perfil/seguridad')">
+          <fa-icon [icon]="faEdit" /> Seguridad
+        </a>
+        <button type="button" role="menuitem" class="logout" (click)="logout()">
+          <fa-icon [icon]="faSignOutAlt" /> Cerrar sesión
+        </button>
+      </div>
+    </ng-template>
+  </footer>
 </aside>
