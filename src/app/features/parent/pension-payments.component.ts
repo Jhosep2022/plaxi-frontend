@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom, of } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -14,6 +14,9 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { FilePickerComponent } from '../../shared/ui/file-picker.component';
+import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { fechaHoraBolivia } from '../../core/utils/bolivia-time';
 import { getErrorMessage } from '../management/academics/academics.ui';
 import { aCentavos, bs, ESTADO_CUOTA, fecha, FORMA_PAGO, hoyEnBolivia, imprimirRecibo, ventanaRecibo } from '../management/pensions/pensions.ui';
 
@@ -22,7 +25,7 @@ import { aCentavos, bs, ESTADO_CUOTA, fecha, FORMA_PAGO, hoyEnBolivia, imprimirR
 @Component({
   selector: 'app-pension-payments',
   host: { class: 'ui-pagina' },
-  imports: [FaIconComponent, Tooltip, PageHeaderComponent, ApiLoadStateComponent, EmptyStateComponent, DrawerComponent, FilePickerComponent],
+  imports: [FaIconComponent, Tooltip, PageHeaderComponent, ApiLoadStateComponent, EmptyStateComponent, DrawerComponent, FilePickerComponent, ListSearchComponent, PaginationComponent],
   styleUrls: ['../management/pensions/pensions.css'],
   template: `
     <app-page-header miga="Familia" titulo="Pagos" descripcion="Las pensiones de tus hijos: lo que vence, lo pagado y tus recibos." />
@@ -84,59 +87,88 @@ import { aCentavos, bs, ESTADO_CUOTA, fecha, FORMA_PAGO, hoyEnBolivia, imprimirR
               </div>
             }
 
-            <h4>Cuotas</h4>
-            <ul class="cuotas">
-              @for (q of c.cuotas; track q.id) {
-                @if (q.estado !== 'cancelada') {
-                  <li>
-                    <div>
-                      <strong>{{ q.nombre }}</strong><span class="chica">Vence {{ fecha(q.vence) }}{{ q.descuentoCents ? ' · descuento ' + bs(q.descuentoCents) : '' }}</span>
-                    </div>
-                    <div class="derecha">
-                      <span>{{ q.pagadoCents && q.pagadoCents < q.netoCents ? bs(q.pagadoCents) + ' de ' : '' }}{{ bs(q.netoCents) }}</span>
-                      <span class="ui-badge" [class]="estadoCuota[q.estado].tono">{{ estadoCuota[q.estado].label }}</span>
-                    </div>
-                  </li>
+            <div class="dos-columnas">
+              <!-- Cuotas: qué mes, cuándo vence y cuánto falta, en palabras -->
+              <section class="ui-card bloque">
+                <header class="bloque-cabeza">
+                  <h4>Cuotas</h4>
+                  <small>{{ buscarCuota() ? cuotasVisibles().length + ' de ' + cuotasDelHijo().length : cuotasDelHijo().length + ' cuotas' }}</small>
+                </header>
+                <app-list-search label="Buscar cuota: mes, vencida, pagada…" [(value)]="buscarCuota" />
+                <ul class="lista-clara">
+                  @for (q of cuotasPagina(); track q.id) {
+                    <li [class]="'estado-' + q.estado">
+                      <div class="principal">
+                        <strong>{{ q.nombre }}</strong>
+                        <span class="chica">{{ explicarCuota(q) }}</span>
+                      </div>
+                      <div class="monto">
+                        <strong>{{ bs(q.netoCents) }}</strong>
+                        <span class="ui-badge" [class]="estadoCuota[q.estado].tono">{{ estadoCuota[q.estado].label }}</span>
+                      </div>
+                    </li>
+                  } @empty {
+                    <li class="vacio">No hay cuotas que coincidan con «{{ buscarCuota() }}».</li>
+                  }
+                </ul>
+                @if (paginasCuotas() > 1) {
+                  <app-pagination label="Páginas de cuotas" [pageCount]="paginasCuotas()" [(page)]="paginaCuota" />
                 }
-              }
-            </ul>
+              </section>
 
-            @if (c.reportes.length) {
-              <h4>Pagos que reportaste</h4>
-              <ul class="pagos">
-                @for (r of c.reportes; track r.id) {
-                  <li>
-                    <div>
-                      <strong>{{ bs(r.montoCents) }} · {{ formaPago[r.forma] }}</strong
-                      ><span class="chica">{{ fecha(r.fecha) }}{{ r.respuesta ? ' · ' + r.respuesta : '' }}</span>
-                    </div>
-                    <span class="ui-badge" [class]="r.estado === 'pendiente' ? 'tono-crema' : r.estado === 'confirmado' ? 'tono-lima' : 'tono-rojo'">{{
-                      r.estado === 'pendiente' ? 'Por confirmar' : r.estado === 'confirmado' ? 'Confirmado' : 'Rechazado'
-                    }}</span>
-                  </li>
-                }
-              </ul>
-            }
-
-            <h4>Recibos</h4>
-            <ul class="pagos">
-              @for (p of c.pagos; track p.id) {
-                <li [class.anulado]="p.anulado">
-                  <div>
-                    <strong>N.º {{ p.recibo }} · {{ bs(p.montoCents) }}</strong>
-                    <span class="chica">{{ fecha(p.fecha) }} · {{ formaPago[p.forma] }}</span>
-                    @if (p.anulado) {
-                      <span class="motivo-anulado">Anulado: {{ p.motivoAnulacion }}</span>
+              <!-- Recibos y pagos reportados -->
+              <section class="ui-card bloque">
+                @if (c.reportes.length) {
+                  <header class="bloque-cabeza">
+                    <h4>Pagos que reportaste</h4>
+                    <small>La secretaría los revisa</small>
+                  </header>
+                  <ul class="lista-clara reportes">
+                    @for (r of c.reportes; track r.id) {
+                      <li>
+                        <div class="principal">
+                          <strong>{{ bs(r.montoCents) }} por {{ formaPago[r.forma] }}</strong>
+                          <span class="chica">Pagaste el {{ diaLegible(r.fecha) }}{{ r.respuesta ? ' · ' + r.respuesta : '' }}</span>
+                        </div>
+                        <span class="ui-badge" [class]="r.estado === 'pendiente' ? 'tono-crema' : r.estado === 'confirmado' ? 'tono-lima' : 'tono-rojo'">{{
+                          r.estado === 'pendiente' ? 'Por confirmar' : r.estado === 'confirmado' ? 'Confirmado' : 'Rechazado'
+                        }}</span>
+                      </li>
                     }
-                  </div>
-                  <button type="button" class="ui-btn ui-btn--secundario ui-btn--icono" aria-label="Descargar recibo" pTooltip="Imprimir o guardar en PDF" (click)="recibo(p)">
-                    <fa-icon [icon]="faPrint" />
-                  </button>
-                </li>
-              } @empty {
-                <li>Todavía no hay pagos.</li>
-              }
-            </ul>
+                  </ul>
+                }
+                <header class="bloque-cabeza">
+                  <h4>Recibos</h4>
+                  <small>{{ buscarRecibo() ? recibosVisibles().length + ' de ' + c.pagos.length : c.pagos.length + (c.pagos.length === 1 ? ' recibo' : ' recibos') }}</small>
+                </header>
+                <app-list-search label="Buscar recibo: número, mes, monto…" [(value)]="buscarRecibo" />
+                <ul class="lista-clara">
+                  @for (p of recibosPagina(); track p.id) {
+                    <li [class.anulado]="p.anulado">
+                      <div class="principal">
+                        <strong>Recibo N.º {{ p.recibo }}</strong>
+                        <span class="chica">Pagado el {{ diaLegible(p.fecha) }} · {{ formaPago[p.forma] }}</span>
+                        @if (p.anulado) {
+                          <span class="motivo-anulado">Anulado: {{ p.motivoAnulacion }}</span>
+                        }
+                      </div>
+                      <div class="monto">
+                        <strong>{{ bs(p.montoCents) }}</strong>
+                        <button type="button" class="ui-btn ui-btn--secundario ui-btn--icono" [attr.aria-label]="'Imprimir el recibo ' + p.recibo"
+                          pTooltip="Imprimir o guardar en PDF" tooltipPosition="left" (click)="recibo(p)">
+                          <fa-icon [icon]="faPrint" />
+                        </button>
+                      </div>
+                    </li>
+                  } @empty {
+                    <li class="vacio">{{ c.pagos.length ? 'No hay recibos que coincidan con «' + buscarRecibo() + '».' : 'Todavía no hay pagos.' }}</li>
+                  }
+                </ul>
+                @if (paginasRecibos() > 1) {
+                  <app-pagination label="Páginas de recibos" [pageCount]="paginasRecibos()" [(page)]="paginaRecibo" />
+                }
+              </section>
+            </div>
           </div>
         }
 
@@ -233,6 +265,57 @@ export class PensionPaymentsComponent {
   readonly formaPago = FORMA_PAGO;
   readonly hoy = hoyEnBolivia();
 
+  // ---------- Listas con buscador y páginas ----------
+  readonly buscarCuota = signal('');
+  readonly buscarRecibo = signal('');
+  readonly cuotasDelHijo = computed(() => (this.activo()?.cuotas ?? []).filter((q) => q.estado !== 'cancelada'));
+  readonly cuotasVisibles = computed(() => {
+    const t = comparable(this.buscarCuota());
+    return this.cuotasDelHijo().filter((q) => !t || comparable(`${q.nombre} ${ESTADO_CUOTA[q.estado].label} ${this.explicarCuota(q)} ${bs(q.netoCents)}`).includes(t));
+  });
+  readonly paginaCuota = linkedSignal({ source: () => [this.buscarCuota(), this.activo()?.estudiante.id], computation: () => this.paginaInicialCuotas() });
+  readonly paginasCuotas = computed(() => Math.max(1, Math.ceil(this.cuotasVisibles().length / POR_PAGINA)));
+  readonly cuotasPagina = computed(() => pagina(this.cuotasVisibles(), Math.min(this.paginaCuota(), this.paginasCuotas())));
+
+  readonly recibosVisibles = computed(() => {
+    const t = comparable(this.buscarRecibo());
+    return (this.activo()?.pagos ?? []).filter(
+      (p) => !t || comparable(`${p.recibo} ${this.diaLegible(p.fecha)} ${FORMA_PAGO[p.forma]} ${bs(p.montoCents)} ${p.anulado ? 'anulado' : ''}`).includes(t),
+    );
+  });
+  readonly paginaRecibo = linkedSignal({ source: () => [this.buscarRecibo(), this.activo()?.estudiante.id], computation: () => 1 });
+  readonly paginasRecibos = computed(() => Math.max(1, Math.ceil(this.recibosVisibles().length / POR_PAGINA)));
+  readonly recibosPagina = computed(() => pagina(this.recibosVisibles(), Math.min(this.paginaRecibo(), this.paginasRecibos())));
+
+  // Sin buscar, abre en la página de la primera cuota que falta pagar (lo que importa ver primero)
+  private paginaInicialCuotas(): number {
+    if (this.buscarCuota()) return 1;
+    const i = this.cuotasDelHijo().findIndex((q) => q.estado !== 'pagada');
+    return i < 0 ? 1 : Math.floor(i / POR_PAGINA) + 1;
+  }
+
+  // "mar, 10 feb"
+  diaLegible(iso: string): string {
+    return fechaHoraBolivia(iso.slice(0, 10));
+  }
+
+  // Cada cuota en palabras: cuándo vence o venció y cuánto falta
+  explicarCuota(q: { vence: string; estado: string; netoCents: number; pagadoCents: number; descuentoCents: number }): string {
+    const falta = Math.max(0, q.netoCents - q.pagadoCents);
+    const dias = diasEntre(this.hoy, q.vence);
+    const descuento = q.descuentoCents ? ` · con descuento de ${bs(q.descuentoCents)}` : '';
+    switch (q.estado) {
+      case 'pagada':
+        return `Pagada completa · vencía el ${this.diaLegible(q.vence)}${descuento}`;
+      case 'vencida':
+        return `Venció el ${this.diaLegible(q.vence)} (hace ${-dias} ${-dias === 1 ? 'día' : 'días'}) · falta ${bs(falta)}`;
+      case 'parcial':
+        return `Pagaste ${bs(q.pagadoCents)} · falta ${bs(falta)} · ${dias < 0 ? 'venció' : 'vence'} el ${this.diaLegible(q.vence)}`;
+      default:
+        return dias === 0 ? `Vence hoy · ${bs(falta)}` : `Vence el ${this.diaLegible(q.vence)} (en ${dias} ${dias === 1 ? 'día' : 'días'})${descuento}`;
+    }
+  }
+
   readonly datos = rxResource({ stream: () => this.pensiones.forParent() });
   readonly activo = computed(() => {
     const d = this.datos.hasValue() ? this.datos.value() : null;
@@ -322,3 +405,22 @@ export class PensionPaymentsComponent {
     }
   }
 }
+
+const POR_PAGINA = 6;
+
+function pagina<T>(lista: T[], n: number): T[] {
+  return lista.slice((n - 1) * POR_PAGINA, n * POR_PAGINA);
+}
+
+// Días de "desde" a "hasta" (fechas AAAA-MM-DD); negativo si "hasta" ya pasó
+function diasEntre(desde: string, hasta: string): number {
+  const dia = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+  return Math.round((dia(hasta.slice(0, 10)) - dia(desde.slice(0, 10))) / 86_400_000);
+}
+
+const comparable = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();

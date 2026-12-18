@@ -326,3 +326,83 @@
   margin: 0;
   font-size: 14px;
 }
+
+/* Pagos del padre: cuotas a la izquierda, recibos a la derecha */
+.dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bloque-cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bloque-cabeza h4 {
+  margin: 0;
+}
+
+.bloque-cabeza small {
+  color: var(--muted, #6b6b80);
+}
+
+.lista-clara {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lista-clara.reportes {
+  margin-bottom: 8px;
+}
+
+.lista-clara li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #ececf0);
+  border-left-width: 4px;
+}
+
+.lista-clara li.estado-pagada { border-left-color: var(--lime-green); }
+.lista-clara li.estado-vencida { border-left-color: #d64545; background: #fff6f5; }
+.lista-clara li.estado-parcial { border-left-color: #5b7bd5; }
+.lista-clara li.estado-por_vencer { border-left-color: var(--light-cream); }
+.lista-clara li.vacio { justify-content: center; color: var(--muted, #6b6b80); border-left-width: 1px; }
+.lista-clara li.anulado .principal strong { text-decoration: line-through; }
+
+.lista-clara .principal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lista-clara .monto {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.lista-clara .monto strong {
+  font-size: 15px;
+  white-space: nowrap;
+}
