@@ -4,6 +4,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aulix",
   "compatibility_date": "2026-11-01",
+  // Frena los builds automáticos de Cloudflare: publican sin la clave de PrimeUI (ver el script)
+  "build": { "command": "node scripts/solo-github-publica.mjs" },
   "assets": {
     "directory": "./dist/plaxi-frontend",
     // Cualquier ruta de Angular (/colegio/padre/calificaciones…) devuelve index.html en vez de 404
