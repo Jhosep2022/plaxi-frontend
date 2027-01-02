@@ -1,6 +1,7 @@
 import type { PaymentReceipt } from './billing.models';
 import {
   groupReceiptLines,
+  monthsToCharge,
   renderReceiptHtml,
   selectedServices,
   serviceListLabel,
@@ -112,5 +113,14 @@ describe('receipt html', () => {
     expect(html).toContain('Anulado por Ana Pérez: Pago duplicado');
     expect(html).not.toContain('Pensión');
     expect(html.toLowerCase()).not.toContain('pension');
+  });
+});
+
+describe('months charged by an assignment', () => {
+  it('counts from a backdated start to today, like the API', () => {
+    const active = { anio: 2026, estado: 'activa' };
+    expect(monthsToCharge('2026-11-20', '2027-01-02', active)).toBe(3);
+    expect(monthsToCharge('2026-11-20', '2027-03-02', { anio: 2026, estado: 'cerrada' })).toBe(2);
+    expect(monthsToCharge('2027-03-01', '2027-01-02', active)).toBe(1);
   });
 });

@@ -7,8 +7,8 @@ import { NotificationService } from '../../shared/ui/notification.service';
 import { SELECT } from '../../shared/ui/select.component';
 import { getErrorMessage } from '../management/academics/academics.ui';
 import type { BillingService, Locker, TransportRoute } from './billing.models';
-import { BillingService as BillingApiService } from './billing.service';
-import { money, todayInBolivia } from './billing.ui';
+import { BillingService as BillingApiService, BillingYearStore } from './billing.service';
+import { money, monthsToCharge, todayInBolivia } from './billing.ui';
 
 // Reusable assignment drawer for a locker or a bus place (secretaría). It creates the subscription and its first charges.
 @Component({
@@ -19,7 +19,7 @@ import { money, todayInBolivia } from './billing.ui';
     <app-drawer
       [abierto]="open()"
       [titulo]="service() === 'locker' ? 'Asignar casillero' : 'Asignar bus'"
-      subtitulo="La secretaría registra la asignación. El mes de inicio se cobra completo."
+      subtitulo="La secretaría registra la asignación. Se cobra desde el mes de inicio, completo."
       (cerrar)="close.emit()"
     >
       <app-api-load-state [resources]="[studentsRes, catalogResource()]" />
@@ -112,6 +112,7 @@ import { money, todayInBolivia } from './billing.ui';
             id="assignment-starts"
             class="ui-input"
             type="date"
+            [min]="year() ? year()!.anio + '-01-01' : ''"
             [value]="startsOn()"
             (input)="startsOn.set($any($event.target).value)"
           />
@@ -143,7 +144,7 @@ import { money, todayInBolivia } from './billing.ui';
               <strong>Al guardar se cobrará</strong>
               <span class="ui-badge tono-lima">{{ money(estimatedTotalCents()) }}</span>
             </div>
-            <p class="chica">Incluye la mensualidad del mes de inicio{{ service() === 'locker' ? ' y el depósito no reembolsable' : '' }}.</p>
+            <p class="chica">Incluye {{ chargedMonths() === 1 ? 'la mensualidad del mes de inicio' : chargedMonths() + ' mensualidades, desde el mes de inicio hasta hoy' }}{{ service() === 'locker' ? ' y el depósito no reembolsable' : '' }}.</p>
           </div>
         }
         @if (errorMessage()) {
@@ -163,6 +164,7 @@ import { money, todayInBolivia } from './billing.ui';
 export class BillingAssignmentDrawerComponent {
   private readonly billing = inject(BillingApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly years = inject(BillingYearStore);
 
   readonly open = input(false);
   readonly service = input<BillingService>('locker');
@@ -174,6 +176,7 @@ export class BillingAssignmentDrawerComponent {
   readonly assigned = output<void>();
 
   readonly money = money;
+  readonly year = computed(() => this.years.years().find((year) => year.id === this.schoolYearId()));
   private readonly refresh = signal(0);
 
   readonly studentId = signal<number | null>(null);
@@ -220,12 +223,17 @@ export class BillingAssignmentDrawerComponent {
   readonly selectedRoute = computed(() => this.routes().find((route) => route.id === this.routeId()) ?? null);
   readonly activeStops = computed(() => (this.selectedRoute()?.stops ?? []).filter((stop) => stop.active));
 
+  readonly chargedMonths = computed(() => {
+    const startsOn = this.startsOn();
+    return startsOn ? monthsToCharge(startsOn, todayInBolivia(), this.year()) : 1;
+  });
+
   readonly estimatedTotalCents = computed(() => {
     if (this.service() === 'locker') {
       const locker = this.selectedLocker();
-      return locker ? locker.monthlyFeeCents + locker.depositCents : 0;
+      return locker ? locker.monthlyFeeCents * this.chargedMonths() + locker.depositCents : 0;
     }
-    return this.selectedRoute()?.monthlyFeeCents ?? 0;
+    return (this.selectedRoute()?.monthlyFeeCents ?? 0) * this.chargedMonths();
   });
 
   readonly canSubmit = computed(() => {

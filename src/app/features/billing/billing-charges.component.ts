@@ -6,6 +6,8 @@ import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component'
 import { DrawerComponent } from '../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SELECT } from '../../shared/ui/select.component';
@@ -16,6 +18,7 @@ import {
   CHARGE_STATUS,
   CONCEPT_LABELS,
   MONTH_OPTIONS,
+  PAGE_SIZE,
   SERVICE_LABELS,
   currentPeriod,
   formatDate,
@@ -26,6 +29,7 @@ import {
 @Component({
   selector: 'app-billing-charges',
   imports: [
+    PaginationComponent,
     PageHeaderComponent,
     ApiLoadStateComponent,
     EmptyStateComponent,
@@ -119,7 +123,7 @@ import {
               </tr>
             </thead>
             <tbody>
-              @for (charge of charges(); track charge.id) {
+              @for (charge of view.visible(); track charge.id) {
                 <tr [class.anulado]="charge.status === 'cancelled'">
                   <td>
                     <strong>{{ charge.studentName }}</strong>
@@ -162,6 +166,7 @@ import {
               }
             </tbody>
           </table>
+          <app-pagination label="Páginas de cargos" [pageCount]="view.pageCount()" [(page)]="view.page" />
         </div>
       }
 
@@ -316,6 +321,7 @@ export class BillingChargesComponent {
   readonly charges = computed<BillingCharge[]>(() =>
     this.chargesRes.hasValue() ? (this.chargesRes.value() ?? []) : [],
   );
+  readonly view = createListView(this.charges, { pageSize: PAGE_SIZE });
 
   reload(): void {
     this.refresh.update((value) => value + 1);

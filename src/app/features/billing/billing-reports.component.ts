@@ -7,6 +7,8 @@ import { SessionService } from '../../core/auth/session.service';
 import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SELECT } from '../../shared/ui/select.component';
@@ -22,7 +24,9 @@ import type {
 import { BillingService, BillingYearStore } from './billing.service';
 import {
   CHARGE_STATUS,
+  PAGE_SIZE,
   REPORT_STATUS,
+  SHORT_PAGE_SIZE,
   exportCsv,
   formatDate,
   formatDateTime,
@@ -36,7 +40,7 @@ type ParentReportFilter = 'pending' | 'all';
 
 @Component({
   selector: 'app-billing-reports',
-  imports: [PageHeaderComponent, ApiLoadStateComponent, EmptyStateComponent, ListSearchComponent, ...SELECT],
+  imports: [PaginationComponent, PageHeaderComponent, ApiLoadStateComponent, EmptyStateComponent, ListSearchComponent, ...SELECT],
   styleUrls: ['./billing.css'],
   template: `
     <section class="ui-pagina">
@@ -151,7 +155,7 @@ type ParentReportFilter = 'pending' | 'all';
                       </tr>
                     </thead>
                     <tbody>
-                      @for (row of report.rows; track row.type + '-' + row.id) {
+                      @for (row of movementsView.visible(); track row.type + '-' + row.id) {
                         <tr [class.anulado]="row.status === 'cancelled'">
                           <td>{{ formatDate(row.date) }}</td>
                           <td>
@@ -183,6 +187,7 @@ type ParentReportFilter = 'pending' | 'all';
                       }
                     </tbody>
                   </table>
+                  <app-pagination label="Páginas de movimientos" [pageCount]="movementsView.pageCount()" [(page)]="movementsView.page" />
                 </div>
               }
             }
@@ -221,6 +226,16 @@ type ParentReportFilter = 'pending' | 'all';
                   <app-empty-state titulo="Sin deudores" texto="No hay estudiantes con saldo pendiente para los servicios y filtros elegidos." />
                 </div>
               } @else {
+                <app-list-search
+                  label="Buscar por estudiante, CI o curso"
+                  [(value)]="debtorsView.query"
+                  [count]="debtorsView.filtered().length"
+                  [total]="debtors().length"
+                  units="deudores"
+                />
+                @if (!debtorsView.visible().length) {
+                  <p class="chica">Nada coincide con la búsqueda.</p>
+                }
                 <div class="ui-card ui-tabla-contenedor">
                   <table class="ui-tabla">
                     <thead>
@@ -235,7 +250,7 @@ type ParentReportFilter = 'pending' | 'all';
                       </tr>
                     </thead>
                     <tbody>
-                      @for (debtor of debtors(); track debtor.studentId) {
+                      @for (debtor of debtorsView.visible(); track debtor.studentId) {
                         <tr>
                           <td>
                             <strong>{{ debtor.studentName }}</strong>
@@ -253,6 +268,7 @@ type ParentReportFilter = 'pending' | 'all';
                       }
                     </tbody>
                   </table>
+                  <app-pagination label="Páginas de deudores" [pageCount]="debtorsView.pageCount()" [(page)]="debtorsView.page" />
                 </div>
               }
             }
@@ -287,6 +303,16 @@ type ParentReportFilter = 'pending' | 'all';
               @if (!data.routes.length) {
                 <p class="chica">No hay rutas de transporte en esta gestión.</p>
               } @else {
+                <app-list-search
+                  label="Buscar por ruta"
+                  [(value)]="occupancyView.query"
+                  [count]="occupancyView.filtered().length"
+                  [total]="data.routes.length"
+                  units="rutas"
+                />
+                @if (!occupancyView.visible().length) {
+                  <p class="chica">Nada coincide con la búsqueda.</p>
+                }
                 <table class="ui-tabla">
                   <thead>
                     <tr>
@@ -301,7 +327,7 @@ type ParentReportFilter = 'pending' | 'all';
                     </tr>
                   </thead>
                   <tbody>
-                    @for (route of data.routes; track route.id) {
+                    @for (route of occupancyView.visible(); track route.id) {
                       <tr>
                         <td><strong>{{ route.name }}</strong></td>
                         <td>
@@ -326,6 +352,7 @@ type ParentReportFilter = 'pending' | 'all';
                     }
                   </tbody>
                 </table>
+                <app-pagination label="Páginas de rutas" [pageCount]="occupancyView.pageCount()" [(page)]="occupancyView.page" />
               }
             </div>
           }
@@ -353,8 +380,18 @@ type ParentReportFilter = 'pending' | 'all';
                 <app-empty-state titulo="Sin reportes de padres" texto="No hay comprobantes de pago en el estado seleccionado." />
               </div>
             } @else {
+              <app-list-search
+                label="Buscar por estudiante, CI, curso o recibo"
+                [(value)]="parentReportsView.query"
+                [count]="parentReportsView.filtered().length"
+                [total]="parentReports().length"
+                units="reportes"
+              />
+              @if (!parentReportsView.visible().length) {
+                <p class="chica">Nada coincide con la búsqueda.</p>
+              }
               <div class="apilado">
-                @for (report of parentReports(); track report.id) {
+                @for (report of parentReportsView.visible(); track report.id) {
                   <div class="ui-card tarjeta-reporte">
                     <header>
                       <div>
@@ -438,6 +475,7 @@ type ParentReportFilter = 'pending' | 'all';
                   </div>
                 }
               </div>
+              <app-pagination label="Páginas de reportes de padres" [pageCount]="parentReportsView.pageCount()" [(page)]="parentReportsView.page" />
             }
           }
         }
@@ -520,6 +558,8 @@ export class BillingReportsComponent {
   readonly transactions = computed<TransactionsReport | null>(() =>
     this.transactionsRes.hasValue() ? (this.transactionsRes.value() ?? null) : null,
   );
+  private readonly movements = computed(() => this.transactions()?.rows ?? []);
+  readonly movementsView = createListView(this.movements, { pageSize: PAGE_SIZE });
 
   readonly debtorsRes = rxResource({
     params: () => {
@@ -540,6 +580,10 @@ export class BillingReportsComponent {
   readonly debtors = computed<Debtor[]>(() =>
     this.debtorsRes.hasValue() ? (this.debtorsRes.value() ?? []) : [],
   );
+  readonly debtorsView = createListView(this.debtors, {
+    pageSize: PAGE_SIZE,
+    searchText: (debtor) => `${debtor.studentName} ${debtor.studentCi} ${debtor.course ?? ''}`,
+  });
   readonly debtorTotals = computed(() =>
     this.debtors().reduce(
       (totals, debtor) => ({
@@ -561,6 +605,8 @@ export class BillingReportsComponent {
   readonly occupancy = computed<OccupancyReport | null>(() =>
     this.occupancyRes.hasValue() ? (this.occupancyRes.value() ?? null) : null,
   );
+  private readonly occupancyRoutes = computed(() => this.occupancy()?.routes ?? []);
+  readonly occupancyView = createListView(this.occupancyRoutes, { pageSize: PAGE_SIZE, searchText: (route) => route.name });
 
   readonly parentReportsRes = rxResource({
     params: () => {
@@ -578,6 +624,10 @@ export class BillingReportsComponent {
   readonly parentReports = computed<PendingReport[]>(() =>
     this.parentReportsRes.hasValue() ? (this.parentReportsRes.value() ?? []) : [],
   );
+  readonly parentReportsView = createListView(this.parentReports, {
+    pageSize: SHORT_PAGE_SIZE,
+    searchText: (report) => `${report.studentName} ${report.studentCi} ${report.course ?? ''} ${report.receipt ?? ''}`,
+  });
 
   readonly canExport = computed(() => {
     switch (this.tab()) {

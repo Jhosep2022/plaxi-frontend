@@ -5,17 +5,20 @@ import { SessionService } from '../../core/auth/session.service';
 import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SELECT } from '../../shared/ui/select.component';
 import { BillingAssignmentDrawerComponent } from './assignment-drawer.component';
 import type { BillingService as BillingServiceKind, BillingSettings, BillingStudent } from './billing.models';
 import { BillingService, BillingYearStore } from './billing.service';
-import { formatDate, money } from './billing.ui';
+import { PAGE_SIZE, formatDate, money } from './billing.ui';
 import { BillingStudentAccountComponent } from './student-account-drawer.component';
 
 @Component({
   selector: 'app-billing-students',
   imports: [
+    PaginationComponent,
     PageHeaderComponent,
     ApiLoadStateComponent,
     EmptyStateComponent,
@@ -94,7 +97,7 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
               </tr>
             </thead>
             <tbody>
-              @for (student of students(); track student.studentId) {
+              @for (student of view.visible(); track student.studentId) {
                 <tr>
                   <td>
                     <strong>{{ student.name }}</strong>
@@ -114,6 +117,9 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
                       <div class="chica">
                         {{ money(locker.monthlyAmountCents) }} / mes · desde {{ formatDate(locker.startsOn) }}
                       </div>
+                      @if (locker.endsOn) {
+                        <div class="chica">Termina el {{ formatDate(locker.endsOn) }}</div>
+                      }
                     } @else {
                       <span class="chica">Sin casillero</span>
                     }
@@ -124,6 +130,9 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
                       <div class="chica">
                         {{ transport.stopName || 'Sin parada específica' }} · {{ money(transport.monthlyAmountCents) }} / mes
                       </div>
+                      @if (transport.endsOn) {
+                        <div class="chica">Termina el {{ formatDate(transport.endsOn) }}</div>
+                      }
                     } @else {
                       <span class="chica">Sin bus</span>
                     }
@@ -151,6 +160,7 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
               }
             </tbody>
           </table>
+          <app-pagination label="Páginas de estudiantes" [pageCount]="view.pageCount()" [(page)]="view.page" />
         </div>
       }
 
@@ -233,6 +243,7 @@ export class BillingStudentsComponent {
   readonly students = computed<BillingStudent[]>(() =>
     this.studentsRes.hasValue() ? (this.studentsRes.value() ?? []) : [],
   );
+  readonly view = createListView(this.students, { pageSize: PAGE_SIZE });
 
   reload(): void {
     this.refresh.update((value) => value + 1);

@@ -5,14 +5,17 @@ import { of } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
+import { ListSearchComponent } from '../../shared/ui/list-search.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import type { CashReport } from './billing.models';
 import { BillingService } from './billing.service';
-import { formatDate, money, serviceListLabel, todayInBolivia } from './billing.ui';
+import { PAGE_SIZE, formatDate, money, serviceListLabel, todayInBolivia } from './billing.ui';
 
 @Component({
   selector: 'app-billing-cash',
-  imports: [PageHeaderComponent, ApiLoadStateComponent, EmptyStateComponent],
+  imports: [ListSearchComponent, PaginationComponent, PageHeaderComponent, ApiLoadStateComponent, EmptyStateComponent],
   styleUrls: ['./billing.css'],
   template: `
     <section class="ui-pagina">
@@ -70,6 +73,16 @@ import { formatDate, money, serviceListLabel, todayInBolivia } from './billing.u
               texto="Los pagos anulados no se muestran ni suman en los totales de caja."
             />
           } @else {
+            <app-list-search
+              label="Buscar por recibo, estudiante o curso"
+              [(value)]="view.query"
+              [count]="view.filtered().length"
+              [total]="report.payments.length"
+              units="pagos"
+            />
+            @if (!view.visible().length) {
+              <p class="chica">Nada coincide con la búsqueda.</p>
+            }
             <table class="ui-tabla">
               <thead>
                 <tr>
@@ -82,7 +95,7 @@ import { formatDate, money, serviceListLabel, todayInBolivia } from './billing.u
                 </tr>
               </thead>
               <tbody>
-                @for (payment of report.payments; track payment.id) {
+                @for (payment of view.visible(); track payment.id) {
                   <tr>
                     <td><strong>{{ payment.receipt }}</strong></td>
                     <td>
@@ -101,6 +114,7 @@ import { formatDate, money, serviceListLabel, todayInBolivia } from './billing.u
                 }
               </tbody>
             </table>
+            <app-pagination label="Páginas de pagos del día" [pageCount]="view.pageCount()" [(page)]="view.page" />
           }
         </div>
       }
@@ -128,6 +142,11 @@ export class BillingCashComponent {
   readonly cash = computed<CashReport | null>(() =>
     this.cashRes.hasValue() ? (this.cashRes.value() ?? null) : null,
   );
+  private readonly payments = computed(() => this.cash()?.payments ?? []);
+  readonly view = createListView(this.payments, {
+    pageSize: PAGE_SIZE,
+    searchText: (payment) => `${payment.receipt} ${payment.studentName} ${payment.course ?? ''} ${payment.methodLabel}`,
+  });
 
   viewReceipt(paymentId: number): void {
     const slug = this.session.activeSpace()?.slug;

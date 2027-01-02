@@ -8,6 +8,8 @@ import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component'
 import { DrawerComponent } from '../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { FilePickerComponent } from '../../shared/ui/file-picker.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { ListSearchComponent } from '../../shared/ui/list-search.component';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { getErrorMessage } from '../management/academics/academics.ui';
@@ -17,6 +19,7 @@ import type {
   ParentOverview,
   StudentAccount,
 } from './billing.models';
+import { accountLists } from './account-lists';
 import { BillingService } from './billing.service';
 import {
   CHARGE_STATUS,
@@ -34,6 +37,8 @@ import {
 @Component({
   selector: 'app-parent-billing',
   imports: [
+    ListSearchComponent,
+    PaginationComponent,
     PageHeaderComponent,
     ApiLoadStateComponent,
     EmptyStateComponent,
@@ -127,6 +132,9 @@ import {
                                 {{ subscription.stopName || 'Sin parada específica' }}
                               }
                               · desde {{ formatDate(subscription.startsOn) }}
+                              @if (subscription.endsOn) {
+                                · termina el {{ formatDate(subscription.endsOn) }}
+                              }
                             </div>
                             <div class="chica">{{ money(subscription.monthlyAmountCents) }} / mes</div>
                           </div>
@@ -175,6 +183,16 @@ import {
                 @if (!child.charges.length) {
                   <p class="chica">No hay cargos registrados.</p>
                 } @else {
+                  <app-list-search
+                    label="Buscar cargo"
+                    [(value)]="lists.charges.query"
+                    [count]="lists.charges.filtered().length"
+                    [total]="child.charges.length"
+                    units="cargos"
+                  />
+                  @if (!lists.charges.visible().length) {
+                    <p class="chica">Nada coincide con la búsqueda.</p>
+                  }
                   <table class="ui-tabla">
                     <thead>
                       <tr>
@@ -189,7 +207,7 @@ import {
                       </tr>
                     </thead>
                     <tbody>
-                      @for (charge of child.charges; track charge.id) {
+                      @for (charge of lists.charges.visible(); track charge.id) {
                         <tr [class.anulado]="charge.status === 'cancelled'">
                           <td>{{ serviceLabels[charge.service] }}</td>
                           <td>{{ conceptLabels[charge.concept] }}</td>
@@ -207,6 +225,7 @@ import {
                       }
                     </tbody>
                   </table>
+                  <app-pagination label="Páginas de cargos" [pageCount]="lists.charges.pageCount()" [(page)]="lists.charges.page" />
                 }
               </section>
 
@@ -215,6 +234,16 @@ import {
                 @if (!child.payments.length) {
                   <p class="chica">Todavía no hay pagos registrados.</p>
                 } @else {
+                  <app-list-search
+                    label="Buscar pago"
+                    [(value)]="lists.payments.query"
+                    [count]="lists.payments.filtered().length"
+                    [total]="child.payments.length"
+                    units="pagos"
+                  />
+                  @if (!lists.payments.visible().length) {
+                    <p class="chica">Nada coincide con la búsqueda.</p>
+                  }
                   <table class="ui-tabla">
                     <thead>
                       <tr>
@@ -228,7 +257,7 @@ import {
                       </tr>
                     </thead>
                     <tbody>
-                      @for (payment of child.payments; track payment.id) {
+                      @for (payment of lists.payments.visible(); track payment.id) {
                         <tr [class.anulado]="payment.cancelled">
                           <td><strong>{{ payment.receipt }}</strong></td>
                           <td>{{ formatDate(payment.paidOn) }}</td>
@@ -254,6 +283,7 @@ import {
                       }
                     </tbody>
                   </table>
+                  <app-pagination label="Páginas de pagos" [pageCount]="lists.payments.pageCount()" [(page)]="lists.payments.page" />
                 }
               </section>
 
@@ -262,8 +292,18 @@ import {
                 @if (!child.reports.length) {
                   <p class="chica">Todavía no reportaste pagos.</p>
                 } @else {
+                  <app-list-search
+                    label="Buscar reporte"
+                    [(value)]="lists.reports.query"
+                    [count]="lists.reports.filtered().length"
+                    [total]="child.reports.length"
+                    units="reportes"
+                  />
+                  @if (!lists.reports.visible().length) {
+                    <p class="chica">Nada coincide con la búsqueda.</p>
+                  }
                   <div class="apilado">
-                    @for (report of child.reports; track report.id) {
+                    @for (report of lists.reports.visible(); track report.id) {
                       <div class="tarjeta-reporte">
                         <header>
                           <div>
@@ -295,6 +335,7 @@ import {
                       </div>
                     }
                   </div>
+                  <app-pagination label="Páginas de reportes" [pageCount]="lists.reports.pageCount()" [(page)]="lists.reports.page" />
                 }
               </section>
 
@@ -457,6 +498,7 @@ export class ParentBillingComponent {
     const children = this.overview()?.children ?? [];
     return children.find((child) => child.student.id === this.selectedChildId()) ?? children[0] ?? null;
   });
+  readonly lists = accountLists(this.activeChild);
   readonly activeSubscriptions = computed(() =>
     (this.activeChild()?.subscriptions ?? []).filter((subscription) => subscription.status === 'active'),
   );

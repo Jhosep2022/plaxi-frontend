@@ -6,6 +6,8 @@ import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component'
 import { DrawerComponent } from '../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SELECT } from '../../shared/ui/select.component';
@@ -13,12 +15,13 @@ import { getErrorMessage } from '../management/academics/academics.ui';
 import { BillingAssignmentDrawerComponent } from './assignment-drawer.component';
 import type { BillingSettings, Locker, LockerStatus, LockerSummary } from './billing.models';
 import { BillingService, BillingYearStore } from './billing.service';
-import { LOCKER_STATUS, amountForInput, money, toCents } from './billing.ui';
+import { LOCKER_STATUS, PAGE_SIZE, amountForInput, formatDate, money, toCents } from './billing.ui';
 import { BillingStudentAccountComponent } from './student-account-drawer.component';
 
 @Component({
   selector: 'app-billing-lockers',
   imports: [
+    PaginationComponent,
     PageHeaderComponent,
     ApiLoadStateComponent,
     EmptyStateComponent,
@@ -118,7 +121,7 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
               </tr>
             </thead>
             <tbody>
-              @for (locker of lockers(); track locker.id) {
+              @for (locker of view.visible(); track locker.id) {
                 <tr>
                   <td>
                     <strong>{{ locker.code }}</strong>
@@ -139,6 +142,9 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
                       <strong>{{ locker.studentName }}</strong>
                       @if (locker.course) {
                         <div class="chica">{{ locker.course }}</div>
+                      }
+                      @if (locker.endsOn) {
+                        <div class="chica">Ocupado hasta {{ formatDate(locker.endsOn) }}</div>
                       }
                     } @else {
                       <span class="chica">—</span>
@@ -177,6 +183,7 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
               }
             </tbody>
           </table>
+          <app-pagination label="Páginas de casilleros" [pageCount]="view.pageCount()" [(page)]="view.page" />
         </div>
       }
 
@@ -247,6 +254,7 @@ export class LockersComponent {
   protected readonly years = inject(BillingYearStore);
 
   readonly money = money;
+  readonly formatDate = formatDate;
   readonly lockerStatus = LOCKER_STATUS;
   readonly yearId = computed(() => this.years.yearId());
   readonly isDirection = computed(() => this.session.activeRole() === 'direccion');
@@ -299,6 +307,7 @@ export class LockersComponent {
   readonly lockers = computed<Locker[]>(() =>
     this.lockersRes.hasValue() ? (this.lockersRes.value() ?? []) : [],
   );
+  readonly view = createListView(this.lockers, { pageSize: PAGE_SIZE });
 
   readonly summaryRes = rxResource({
     params: () => {

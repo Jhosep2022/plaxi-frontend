@@ -4,11 +4,14 @@ import { firstValueFrom, of, type Observable } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component';
 import { DrawerComponent } from '../../shared/ui/drawer.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { ListSearchComponent } from '../../shared/ui/list-search.component';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { getErrorMessage } from '../management/academics/academics.ui';
 import { BillingAssignmentDrawerComponent } from './assignment-drawer.component';
 import type { BillingService, ServiceSubscription, StudentAccount } from './billing.models';
 import { BillingService as BillingApiService } from './billing.service';
+import { accountLists } from './account-lists';
 import {
   CHARGE_STATUS,
   PAYMENT_METHOD_LABELS,
@@ -25,7 +28,7 @@ import {
 // Student account drawer shared by the students, lockers and transport screens.
 @Component({
   selector: 'app-billing-student-account',
-  imports: [DrawerComponent, ApiLoadStateComponent, BillingAssignmentDrawerComponent],
+  imports: [ListSearchComponent, PaginationComponent, DrawerComponent, ApiLoadStateComponent, BillingAssignmentDrawerComponent],
   styleUrls: ['./billing.css'],
   template: `
     <app-drawer
@@ -82,9 +85,20 @@ import {
             <h3 class="seccion-titulo">Servicios asignados</h3>
             @if (!data.subscriptions.length) {
               <p class="chica">Todavía no tiene casillero ni bus asignados.</p>
+            } @else {
+              <app-list-search
+                label="Buscar servicio"
+                [(value)]="subscriptionsView.query"
+                [count]="subscriptionsView.filtered().length"
+                [total]="data.subscriptions.length"
+                units="servicios"
+              />
+              @if (!subscriptionsView.visible().length) {
+                <p class="chica">Nada coincide con la búsqueda.</p>
+              }
             }
             <ul class="lista-limpia">
-              @for (subscription of data.subscriptions; track subscription.id) {
+              @for (subscription of subscriptionsView.visible(); track subscription.id) {
                 <li>
                   <div>
                     <strong>
@@ -97,7 +111,7 @@ import {
                     <div class="chica">
                       Desde {{ formatDate(subscription.startsOn) }}
                       @if (subscription.endsOn) {
-                        · hasta {{ formatDate(subscription.endsOn) }}
+                        · {{ subscription.status === 'active' ? 'termina el' : 'hasta' }} {{ formatDate(subscription.endsOn) }}
                       }
                       · {{ money(subscription.monthlyAmountCents) }} / mes
                     </div>
@@ -116,7 +130,7 @@ import {
                   </div>
                   <div class="derecha">
                     @if (subscription.status === 'active' && canManage()) {
-                      <button type="button" class="ui-btn ui-btn--secundario" (click)="startEnd(subscription.id)">Finalizar</button>
+                      <button type="button" class="ui-btn ui-btn--secundario" (click)="startEnd(subscription)">{{ subscription.endsOn ? 'Cambiar fin' : 'Finalizar' }}</button>
                     }
                     @if (subscription.status === 'active' && canCancel()) {
                       <button type="button" class="ui-btn ui-btn--texto" (click)="startCancel(subscription.id)">Cancelar asignación</button>
@@ -127,8 +141,9 @@ import {
                     <div class="ui-card apilado" style="grid-column: 1 / -1">
                       <strong>Finalizar asignación</strong>
                       <p class="ui-aviso">
-                        Se cobra el mes completo aunque termine antes de fin de mes. Los cargos de meses futuros se cancelan y
-                        el lugar queda libre. Esta acción no se puede deshacer.
+                        Se cobra el mes completo aunque termine antes de fin de mes. Los cargos de meses posteriores se
+                        cancelan. Con una fecha futura, el lugar sigue ocupado hasta ese día y todavía puedes cambiarla. Con la fecha
+                        de hoy o una anterior queda libre ahora mismo y no se puede deshacer.
                       </p>
                       <div class="ui-campo">
                         <label [for]="'end-date-' + subscription.id">Fecha de fin</label>
@@ -189,6 +204,7 @@ import {
                 </li>
               }
             </ul>
+            <app-pagination label="Páginas de servicios" [pageCount]="subscriptionsView.pageCount()" [(page)]="subscriptionsView.page" />
           </section>
 
           <section>
@@ -196,6 +212,16 @@ import {
             @if (!data.charges.length) {
               <p class="chica">Sin cargos registrados.</p>
             } @else {
+              <app-list-search
+                label="Buscar cargo"
+                [(value)]="chargesView.query"
+                [count]="chargesView.filtered().length"
+                [total]="data.charges.length"
+                units="cargos"
+              />
+              @if (!chargesView.visible().length) {
+                <p class="chica">Nada coincide con la búsqueda.</p>
+              }
               <div class="ui-tabla-contenedor">
                 <table class="ui-tabla">
                   <thead>
@@ -208,7 +234,7 @@ import {
                     </tr>
                   </thead>
                   <tbody>
-                    @for (charge of data.charges; track charge.id) {
+                    @for (charge of chargesView.visible(); track charge.id) {
                       <tr [class.anulado]="charge.status === 'cancelled'">
                         <td>
                           {{ serviceLabels[charge.service] }} · {{ charge.period }}
@@ -229,6 +255,7 @@ import {
                   </tbody>
                 </table>
               </div>
+              <app-pagination label="Páginas de cargos" [pageCount]="chargesView.pageCount()" [(page)]="chargesView.page" />
             }
           </section>
 
@@ -237,6 +264,16 @@ import {
             @if (!data.payments.length) {
               <p class="chica">Sin pagos registrados.</p>
             } @else {
+              <app-list-search
+                label="Buscar pago"
+                [(value)]="paymentsView.query"
+                [count]="paymentsView.filtered().length"
+                [total]="data.payments.length"
+                units="pagos"
+              />
+              @if (!paymentsView.visible().length) {
+                <p class="chica">Nada coincide con la búsqueda.</p>
+              }
               <div class="ui-tabla-contenedor">
                 <table class="ui-tabla">
                   <thead>
@@ -248,7 +285,7 @@ import {
                     </tr>
                   </thead>
                   <tbody>
-                    @for (payment of data.payments; track payment.id) {
+                    @for (payment of paymentsView.visible(); track payment.id) {
                       <tr [class.anulado]="payment.cancelled">
                         <td>
                           {{ payment.receipt }}
@@ -272,14 +309,25 @@ import {
                   </tbody>
                 </table>
               </div>
+              <app-pagination label="Páginas de pagos" [pageCount]="paymentsView.pageCount()" [(page)]="paymentsView.page" />
             }
           </section>
 
           @if (data.reports.length) {
             <section>
               <h3 class="seccion-titulo">Reportes de pago</h3>
+              <app-list-search
+                label="Buscar reporte"
+                [(value)]="reportsView.query"
+                [count]="reportsView.filtered().length"
+                [total]="data.reports.length"
+                units="reportes"
+              />
+              @if (!reportsView.visible().length) {
+                <p class="chica">Nada coincide con la búsqueda.</p>
+              }
               <ul class="lista-limpia">
-                @for (report of data.reports; track report.id) {
+                @for (report of reportsView.visible(); track report.id) {
                   <li>
                     <div>
                       <strong>{{ money(report.amountCents) }} · {{ paymentMethodLabels[report.method] }}</strong>
@@ -302,6 +350,7 @@ import {
                   </li>
                 }
               </ul>
+              <app-pagination label="Páginas de reportes" [pageCount]="reportsView.pageCount()" [(page)]="reportsView.page" />
             </section>
           }
         </div>
@@ -373,6 +422,12 @@ export class BillingStudentAccountComponent {
     this.accountRes.hasValue() ? (this.accountRes.value() ?? null) : null,
   );
 
+  private readonly lists = accountLists(this.account);
+  readonly subscriptionsView = this.lists.subscriptions;
+  readonly chargesView = this.lists.charges;
+  readonly paymentsView = this.lists.payments;
+  readonly reportsView = this.lists.reports;
+
   constructor() {
     effect(() => {
       if (!this.open()) return;
@@ -395,12 +450,12 @@ export class BillingStudentAccountComponent {
     this.changed.emit();
   }
 
-  startEnd(id: number): void {
+  startEnd(subscription: ServiceSubscription): void {
     this.actionError.set('');
     this.cancellingId.set(null);
-    this.endingId.set(id);
-    this.endDate.set(todayInBolivia());
-    this.endReason.set('');
+    this.endingId.set(subscription.id);
+    this.endDate.set(subscription.endsOn ?? todayInBolivia());
+    this.endReason.set(subscription.endReason ?? '');
   }
 
   startCancel(id: number): void {
@@ -424,11 +479,8 @@ export class BillingStudentAccountComponent {
     this.actionSaving.set(true);
     try {
       const result = await firstValueFrom(this.billing.endSubscription(subscription.id, { endsOn: this.endDate(), reason }));
-      this.notifications.success(
-        result.cancelledCharges > 0
-          ? `Asignación finalizada. Se cancelaron ${result.cancelledCharges} cargos futuros.`
-          : 'Asignación finalizada.',
-      );
+      const done = result.status === 'active' ? `La asignación termina el ${formatDate(result.endsOn)}.` : 'Asignación finalizada.';
+      this.notifications.success(result.cancelledCharges > 0 ? `${done} Cargos posteriores cancelados: ${result.cancelledCharges}.` : done);
       this.endingId.set(null);
       this.accountRes.reload();
       this.changed.emit();

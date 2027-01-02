@@ -143,6 +143,7 @@
       </label>
     }
   </fieldset>
+  <p class="secundario">Si usa casillero o bus del colegio, ese servicio termina hoy y no genera más cargos. Lo que ya debe se mantiene.</p>
   <p class="secundario">Si el retiro ocurre en los primeros 30 días desde su inscripción, el cupo se libera y no se cobra. Después, el cupo queda pagado hasta fin de año.</p>
   <div pie>
     <button type="button" class="ui-btn" [disabled]="!motivo() || !!trabajando()" (click)="confirmarRetiro()">{{ trabajando() ? 'Retirando…' : 'Retirar' }}</button>

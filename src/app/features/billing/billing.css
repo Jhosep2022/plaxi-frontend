@@ -58,3 +58,9 @@
   .recibo-meta { grid-template-columns: 1fr; }
   .recibo-vista { padding: 18px; }
 }
+
+/* A wide table scrolls inside its own box instead of pushing the drawer sideways */
+.apilado { grid-template-columns: minmax(0, 1fr); }
+.apilado > * { min-width: 0; }
+.lista-limpia li { flex-wrap: wrap; }
+.lista-limpia li > .ui-card { flex: 1 1 100%; }

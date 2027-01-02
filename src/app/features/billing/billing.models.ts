@@ -40,6 +40,7 @@ export interface Locker {
   studentName?: string | null;
   course?: string | null;
   schoolYearId?: number | null;
+  endsOn?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -129,6 +130,7 @@ export interface BillingStudent {
     location: string;
     monthlyAmountCents: number;
     startsOn: string;
+    endsOn: string | null;
   } | null;
   transport: {
     subscriptionId: number;
@@ -138,6 +140,7 @@ export interface BillingStudent {
     stopName: string | null;
     monthlyAmountCents: number;
     startsOn: string;
+    endsOn: string | null;
   } | null;
 }
 

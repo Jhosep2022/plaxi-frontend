@@ -11,6 +11,9 @@ import type {
   SubscriptionStatus,
 } from './billing.models';
 
+export const PAGE_SIZE = 20;
+export const SHORT_PAGE_SIZE = 8;
+
 export interface StatusTone {
   label: string;
   tone: string;
@@ -88,6 +91,13 @@ export const MONTH_OPTIONS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Jun
 export function monthLabel(yyyyMm: string): string {
   const [year, month] = yyyyMm.split('-').map(Number);
   return `${MONTH_NAMES[(month || 1) - 1]} ${year}`;
+}
+
+// Months charged when an assignment is saved. Same rule as the API (monthsToCharge in billing-shared.ts).
+export function monthsToCharge(startsOn: string, today: string, year?: { anio: number; estado: string }): number {
+  const toIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
+  const current = !year || year.estado === 'activa' ? toIndex(today) : Math.min(toIndex(today), year.anio * 12 + 11);
+  return Math.max(current - toIndex(startsOn), 0) + 1;
 }
 
 export function monthOptionLabel(month: number): string {

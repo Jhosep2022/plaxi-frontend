@@ -9,6 +9,8 @@ import { DrawerComponent } from '../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
 import { FilePickerComponent } from '../../shared/ui/file-picker.component';
 import { ListSearchComponent } from '../../shared/ui/list-search.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SELECT } from '../../shared/ui/select.component';
@@ -22,6 +24,7 @@ import type {
 } from './billing.models';
 import { BillingService, BillingYearStore } from './billing.service';
 import {
+  PAGE_SIZE,
   amountForInput,
   formatDate,
   money,
@@ -35,6 +38,7 @@ import {
 @Component({
   selector: 'app-billing-payments',
   imports: [
+    PaginationComponent,
     PageHeaderComponent,
     ApiLoadStateComponent,
     EmptyStateComponent,
@@ -143,7 +147,7 @@ import {
               </tr>
             </thead>
             <tbody>
-              @for (payment of payments(); track payment.id) {
+              @for (payment of view.visible(); track payment.id) {
                 <tr [class.anulado]="payment.cancelled">
                   <td>
                     <strong>{{ payment.receipt }}</strong>
@@ -191,6 +195,7 @@ import {
               }
             </tbody>
           </table>
+          <app-pagination label="Páginas de pagos" [pageCount]="view.pageCount()" [(page)]="view.page" />
         </div>
       }
 
@@ -455,6 +460,7 @@ export class BillingPaymentsComponent {
   readonly payments = computed<BillingPayment[]>(() =>
     this.paymentsRes.hasValue() ? (this.paymentsRes.value() ?? []) : [],
   );
+  readonly view = createListView(this.payments, { pageSize: PAGE_SIZE });
 
   readonly accountRes = rxResource({
     params: () => {

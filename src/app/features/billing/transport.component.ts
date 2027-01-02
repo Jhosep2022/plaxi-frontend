@@ -5,6 +5,9 @@ import { SessionService } from '../../core/auth/session.service';
 import { ApiLoadStateComponent } from '../../shared/ui/api-load-state.component';
 import { DrawerComponent } from '../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state.component';
+import { PaginationComponent } from '../../shared/ui/pagination.component';
+import { createListView } from '../../shared/ui/list-view';
+import { ListSearchComponent } from '../../shared/ui/list-search.component';
 import { NotificationService } from '../../shared/ui/notification.service';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { SELECT } from '../../shared/ui/select.component';
@@ -18,12 +21,14 @@ import type {
   TransportSummary,
 } from './billing.models';
 import { BillingService, BillingYearStore } from './billing.service';
-import { amountForInput, formatDate, money, toCents } from './billing.ui';
+import { PAGE_SIZE, SHORT_PAGE_SIZE, amountForInput, formatDate, money, toCents } from './billing.ui';
 import { BillingStudentAccountComponent } from './student-account-drawer.component';
 
 @Component({
   selector: 'app-billing-transport',
   imports: [
+    ListSearchComponent,
+    PaginationComponent,
     PageHeaderComponent,
     ApiLoadStateComponent,
     EmptyStateComponent,
@@ -83,7 +88,19 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
           </div>
         }
 
-        @for (route of routes(); track route.id) {
+        @if (routes().length) {
+          <app-list-search
+            label="Buscar por ruta o parada"
+            [(value)]="routesView.query"
+            [count]="routesView.filtered().length"
+            [total]="routes().length"
+            units="rutas"
+          />
+          @if (!routesView.visible().length) {
+            <p class="chica">Nada coincide con la búsqueda.</p>
+          }
+        }
+        @for (route of routesView.visible(); track route.id) {
           <div class="ui-card" style="margin-bottom: 12px">
             <div class="ruta-cabecera">
               <div>
@@ -229,9 +246,21 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
           </div>
         }
 
+        <app-pagination label="Páginas de rutas" [pageCount]="routesView.pageCount()" [(page)]="routesView.page" />
+
         @if (subscriptions().length) {
           <div class="ui-card" style="margin-top: 16px">
             <h3>Estudiantes asignados al transporte</h3>
+            <app-list-search
+              label="Buscar por estudiante, curso, ruta o parada"
+              [(value)]="subscriptionsView.query"
+              [count]="subscriptionsView.filtered().length"
+              [total]="subscriptions().length"
+              units="estudiantes"
+            />
+            @if (!subscriptionsView.visible().length) {
+              <p class="chica">Nada coincide con la búsqueda.</p>
+            }
             <div class="ui-tabla-contenedor">
               <table class="ui-tabla">
                 <thead>
@@ -246,13 +275,18 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
                   </tr>
                 </thead>
                 <tbody>
-                  @for (subscription of subscriptions(); track subscription.id) {
+                  @for (subscription of subscriptionsView.visible(); track subscription.id) {
                     <tr>
                       <td><strong>{{ subscription.studentName || '—' }}</strong></td>
                       <td>{{ subscription.course || '—' }}</td>
                       <td>{{ subscription.routeName || '—' }}</td>
                       <td>{{ subscription.stopName || 'Sin parada específica' }}</td>
-                      <td>{{ formatDate(subscription.startsOn) }}</td>
+                      <td>
+                        {{ formatDate(subscription.startsOn) }}
+                        @if (subscription.endsOn) {
+                          <div class="chica">Termina el {{ formatDate(subscription.endsOn) }}</div>
+                        }
+                      </td>
                       <td class="monto">{{ money(subscription.monthlyAmountCents) }}</td>
                       <td>
                         @if (subscription.studentId) {
@@ -266,6 +300,7 @@ import { BillingStudentAccountComponent } from './student-account-drawer.compone
                 </tbody>
               </table>
             </div>
+            <app-pagination label="Páginas de estudiantes asignados" [pageCount]="subscriptionsView.pageCount()" [(page)]="subscriptionsView.page" />
           </div>
         }
       }
@@ -394,6 +429,11 @@ export class TransportComponent {
     this.routesRes.hasValue() ? (this.routesRes.value() ?? []) : [],
   );
 
+  readonly routesView = createListView(this.routes, {
+    pageSize: SHORT_PAGE_SIZE,
+    searchText: (route) => `${route.name} ${route.notes} ${route.stops.map((stop) => stop.name).join(' ')}`,
+  });
+
   readonly summaryRes = rxResource({
     params: () => {
       const yearId = this.yearId();
@@ -416,6 +456,10 @@ export class TransportComponent {
   readonly subscriptions = computed<ServiceSubscription[]>(() =>
     this.subscriptionsRes.hasValue() ? (this.subscriptionsRes.value() ?? []) : [],
   );
+  readonly subscriptionsView = createListView(this.subscriptions, {
+    pageSize: PAGE_SIZE,
+    searchText: (row) => `${row.studentName ?? ''} ${row.studentCi ?? ''} ${row.course ?? ''} ${row.routeName ?? ''} ${row.stopName ?? ''}`,
+  });
 
   reload(): void {
     this.refresh.update((value) => value + 1);
