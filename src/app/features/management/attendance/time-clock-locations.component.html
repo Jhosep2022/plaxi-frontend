@@ -1,16 +1,17 @@
 <app-api-load-state [resources]="loadResources" />
 @if (!hasLoadError()) {
   <app-page-header
+    [class.no-imprimir]="qrFijo()"
     miga="Asistencia"
     titulo="Puntos de marcación"
-    descripcion="Lugares donde el personal marca su entrada y salida. Cada punto tiene una pantalla con un QR que cambia cada 30 segundos y una zona GPS permitida."
+    descripcion="Lugares donde el personal marca su entrada y salida. Cada punto tiene un QR fijo para imprimir, una pantalla con un QR que cambia cada 30 segundos (opcional) y una zona GPS permitida."
   >
     <button type="button" class="ui-btn" (click)="nuevo()">
       <fa-icon [icon]="faPlus" /> Nuevo punto
     </button>
   </app-page-header>
 
-  <div class="grilla">
+  <div class="grilla" [class.no-imprimir]="qrFijo()">
     @for (p of puntos.value(); track p.id) {
       <article class="ui-card punto" [class.inactivo]="!p.activo">
         <header>
@@ -30,6 +31,14 @@
         </div>
         <div class="acciones">
           @if (p.activo) {
+            <button
+              class="ui-btn"
+              type="button"
+              [disabled]="displayBusy() === p.id"
+              (click)="openFixedQr(p)"
+            >
+              <fa-icon [icon]="faPrint" /> QR para imprimir
+            </button>
             @if (displayLinks()[p.id]; as link) {
               <a
                 class="ui-btn"
@@ -102,6 +111,33 @@
       </div>
     }
   </div>
+
+  @if (qrFijo(); as qr) {
+    <section id="hoja-qr" class="hoja-qr" aria-label="QR fijo para imprimir">
+      <div class="barra no-imprimir">
+        <p>Este QR no cambia: imprímelo y pégalo en {{ qr.nombre }}. Solo sirve dentro de la zona GPS del punto. Si se pierde o alguien lo copia, genera uno nuevo.</p>
+        <div class="botones">
+          <button type="button" class="ui-btn" (click)="printFixedQr()"><fa-icon [icon]="faPrint" /> Imprimir</button>
+          <button type="button" class="ui-btn ui-btn--secundario" (click)="renewFixedQr(qr)">Generar QR nuevo</button>
+          <button type="button" class="ui-btn ui-btn--secundario" (click)="qrFijo.set(null)">Cerrar</button>
+        </div>
+      </div>
+      <div class="hoja">
+        <p class="colegio">{{ nombreColegio() }} · Marcación del personal</p>
+        <h2>Escanea para marcar</h2>
+        <p class="lugar">{{ qr.nombre }}</p>
+        <app-qr [texto]="enlaceFijo(qr)" [etiqueta]="'QR de marcación de ' + qr.nombre" />
+        <ol>
+          <li>Escanea el código con la <strong>cámara de tu celular</strong>.</li>
+          <li>Toca el enlace: se abre Aulix con el código puesto.</li>
+          <li>Permite tu ubicación y listo.</li>
+        </ol>
+        <p class="sin-camara">¿Sin cámara? Abre Aulix → <strong>Marcación</strong> y escribe el número:</p>
+        <p class="codigo">{{ codigoLegible(qr.codigo) }}</p>
+        <p class="pie">Aulix · Solo funciona dentro del colegio</p>
+      </div>
+    </section>
+  }
 
   <app-drawer
     [abierto]="drawerAbierto()"

@@ -34,6 +34,8 @@ import { NotificationService } from '../../../shared/ui/notification.service';
 import { DrawerComponent } from '../../../shared/ui/drawer.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header.component';
 import { getErrorMessage } from '../academics/academics.ui';
+import { AcademicsService } from '../../../services/academics.service';
+import { SELECT } from '../../../shared/ui/select.component';
 import { PATRON_CI, PATRON_EMAIL, PATRON_TELEFONO } from './people.ui';
 
 const DOCENTE_VACIO = {
@@ -60,6 +62,7 @@ type Filtro = 'activos' | 'baja' | 'todos';
     DrawerComponent,
     RouterLink,
     AvatarComponent,
+    ...SELECT,
   ],
   templateUrl: './teachers.component.html',
   styleUrls: ['./people.css'],
@@ -67,6 +70,7 @@ type Filtro = 'activos' | 'baja' | 'todos';
 export class TeachersComponent {
   private personas = inject(PeopleService);
   private avisos = inject(NotificationService);
+  private academico = inject(AcademicsService);
   private readonly espacioId = inject(SessionService).activeSpace()!.id;
 
   readonly iniciales = iniciales;
@@ -149,6 +153,38 @@ export class TeachersComponent {
     pattern(s.email, PATRON_EMAIL, { message: 'Correo no válido.' });
   });
 
+  // ---------- Especialidad: las materias que puede dictar ----------
+  // Se guarda como texto ("Matemática, Física") para no cambiar la ficha; se elige de las materias del colegio
+  private readonly materias = rxResource({
+    stream: () => this.academico.getSubjects(this.espacioId),
+    defaultValue: [],
+  });
+  readonly especialidades = computed(() => separarEspecialidades(this.modelo().especialidad));
+  readonly opcionesEspecialidad = computed(() => {
+    const elegidas = new Set(this.especialidades().map((e) => e.toLowerCase()));
+    const nombres = new Set([PROFESOR_DE_AULA, ...this.materias.value().map((m) => m.nombre.trim())]);
+    return [...nombres]
+      .filter((n) => n && !elegidas.has(n.toLowerCase()))
+      .sort((a, b) => (a === PROFESOR_DE_AULA ? -1 : b === PROFESOR_DE_AULA ? 1 : a.localeCompare(b)))
+      .map((n) => ({ value: n, label: n }));
+  });
+  // El desplegable vuelve a «Agregar materia…» después de cada elección
+  readonly especialidadNueva = signal('');
+  agregarEspecialidad(nombre: string): void {
+    this.especialidadNueva.set(nombre);
+    setTimeout(() => this.especialidadNueva.set(''));
+    const limpio = nombre.trim();
+    if (!limpio || this.especialidades().some((e) => e.toLowerCase() === limpio.toLowerCase())) return;
+    this.fijarEspecialidades([...this.especialidades(), limpio]);
+  }
+  quitarEspecialidad(nombre: string): void {
+    this.fijarEspecialidades(this.especialidades().filter((e) => e !== nombre));
+  }
+  private fijarEspecialidades(lista: string[]): void {
+    this.modelo.update((m) => ({ ...m, especialidad: lista.join(', ') }));
+    this.formulario.especialidad().markAsTouched();
+  }
+
   nuevo(): void {
     this.abrir(0, { ...DOCENTE_VACIO });
   }
@@ -197,4 +233,14 @@ export class TeachersComponent {
     this.formulario().reset();
     this.drawerAbierto.set(true);
   }
+}
+
+const PROFESOR_DE_AULA = 'Profesor de aula (todas las materias)';
+
+// "Matemática, Física" → ["Matemática", "Física"]; también separa con ";" o "/" lo que se escribió a mano
+export function separarEspecialidades(texto: string): string[] {
+  return texto
+    .split(/\s*[,;/]\s*/)
+    .map((t) => t.trim())
+    .filter(Boolean);
 }

@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "prebuild": "node scripts/clave-primeui.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
@@ -25,6 +26,7 @@
     "@fortawesome/free-brands-svg-icons": "^6.7.2",
     "@fortawesome/free-solid-svg-icons": "^6.6.0",
     "@primeuix/themes": "^3.1.0",
+    "@sentry/browser": "^11.30.0",
     "exceljs": "^4.4.0",
     "jsqr": "1.4.0",
     "primeng": "^22.1.4",

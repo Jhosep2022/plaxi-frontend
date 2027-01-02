@@ -1,5 +1,6 @@
 import { ApiLoadStateComponent } from '../../../../shared/ui/api-load-state.component';
 import { Component, computed, inject, signal } from '@angular/core';
+import { Tooltip } from 'primeng/tooltip';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
@@ -30,7 +31,7 @@ import {
   TIPOS_PERIODO,
   TipoPeriodo,
 } from '../../../../core/models/academics.model';
-import { AcademicsService } from '../../../../services/academics.service';
+import { AcademicsService, resumenHerencia } from '../../../../services/academics.service';
 import { NotificationService } from '../../../../shared/ui/notification.service';
 import { DrawerComponent } from '../../../../shared/ui/drawer.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state.component';
@@ -75,6 +76,7 @@ type EstadoPeriodo = 'concluido' | 'en-curso' | 'proximo';
     PageHeaderComponent,
     DrawerComponent,
     EmptyStateComponent,
+    Tooltip,
   ],
   templateUrl: './academic-year.component.html',
   styleUrls: ['./academic-year.component.css'],
@@ -99,6 +101,7 @@ export class AcademicYearComponent {
   readonly activa = computed(
     () => this.gestiones.value().find((g) => g.estado === 'activa') ?? null,
   );
+  readonly anioMasAntiguo = computed(() => Math.min(...this.gestiones.value().map((g) => g.anio)) || null);
   readonly otras = computed(() =>
     this.gestiones.value().filter((g) => g.estado !== 'activa'),
   );
@@ -210,7 +213,9 @@ export class AcademicYearComponent {
           }),
         );
         this.avisos.success(
-          editando ? `Gestión ${anio} actualizada.` : `Gestión ${anio} creada.`,
+          editando
+            ? `Gestión ${anio} actualizada.`
+            : `Gestión ${anio} creada. Se trajeron de la gestión anterior los paralelos, los docentes, el horario y las pensiones (lo que existía).`,
         );
         this.drawerAbierto.set(false);
         this.gestiones.reload();
@@ -232,6 +237,21 @@ export class AcademicYearComponent {
       this.gestiones.reload();
     } catch (error) {
       this.avisos.error(getErrorMessage(error));
+    }
+  }
+
+  // Trae de la gestión anterior lo que le falta (paralelos, docentes, horario y pensiones)
+  readonly trayendo = signal(0);
+  async heredar(g: Gestion): Promise<void> {
+    this.trayendo.set(g.id);
+    try {
+      const h = await firstValueFrom(this.academico.inheritAcademicYear(g.id));
+      this.avisos.success(resumenHerencia(h) ?? `La gestión ${g.anio} ya tenía todo: no faltaba nada que traer.`);
+      this.gestiones.reload();
+    } catch (error) {
+      this.avisos.error(getErrorMessage(error));
+    } finally {
+      this.trayendo.set(0);
     }
   }
 

@@ -1,0 +1,56 @@
+/* La tarjeta de la plataforma va donde los colegios tienen su selector de espacio, pero no es un botón */
+.plataforma {
+  cursor: default;
+}
+
+.plataforma:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.avatar.salir {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.25);
+  color: var(--text-light);
+}
+
+/* Celular: barra de íconos arriba, sin textos */
+@media (max-width: 700px) {
+  :host {
+    height: auto;
+  }
+
+  .sidebar,
+  .sidebar.collapsed {
+    width: 100%;
+    height: 62px;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    overflow-x: auto;
+  }
+
+  .cabecera .contraer,
+  .plataforma,
+  .panel-card,
+  .fila-texto,
+  .fila-flecha,
+  .usuario-texto,
+  .hijos {
+    display: none;
+  }
+
+  .arbol {
+    overflow: visible;
+  }
+
+  .modulos {
+    flex-direction: row;
+  }
+
+  .pie {
+    width: auto;
+    border: 0;
+    padding: 0;
+    margin-left: auto;
+  }
+}

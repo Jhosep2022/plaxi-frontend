@@ -51,6 +51,11 @@ export class AcademicsService {
       {},
     );
   }
+  // Trae de la gestión anterior lo que le falte: paralelos, docentes (en primaria el profesor de aula sube con su
+  // curso), horario y pensiones. No pisa lo que ya tiene.
+  inheritAcademicYear(yearId: number): Observable<HerenciaGestion> {
+    return this.api.http.post<HerenciaGestion>(this.api.url(`gestiones/${yearId}/heredar`), {});
+  }
   deleteAcademicYear(year: Gestion): Observable<void> {
     return this.remove('gestiones', year.id);
   }
@@ -213,4 +218,23 @@ export class AcademicsService {
   private remove(path: string, id: number): Observable<void> {
     return this.api.http.delete<void>(this.api.url(`${path}/${id}`));
   }
+}
+
+export interface HerenciaGestion {
+  desde: number | null;
+  paralelos: number;
+  asignaciones: number;
+  clases: number;
+  pensiones: boolean;
+}
+
+// "Se trajo de 2026: 15 paralelos, 159 materias con docente…" (o null si no había nada que traer)
+export function resumenHerencia(h: HerenciaGestion): string | null {
+  const partes = [
+    h.paralelos ? `${h.paralelos} paralelos` : '',
+    h.asignaciones ? `${h.asignaciones} materias con su docente` : '',
+    h.clases ? `${h.clases} clases del horario` : '',
+    h.pensiones ? 'la configuración de pensiones' : '',
+  ].filter(Boolean);
+  return partes.length && h.desde ? `Se trajo de ${h.desde}: ${partes.join(', ')}.` : null;
 }

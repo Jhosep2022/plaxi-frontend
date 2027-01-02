@@ -116,7 +116,7 @@ export class ProfileDetailsComponent {
 
   readonly mDocente = signal({ especialidad: '', bio: '', sitio: '', linkedin: '', instagram: '', youtube: '' });
   readonly fDocente = form(this.mDocente, (s) => {
-    maxLength(s.especialidad, 80, { message: 'Máximo 80 caracteres.' });
+    maxLength(s.especialidad, 300, { message: 'Máximo 300 caracteres.' });
     maxLength(s.bio, 400, { message: 'Máximo 400 caracteres.' });
     for (const campo of [s.sitio, s.linkedin, s.instagram, s.youtube]) pattern(campo, PATRON_ENLACE, { message: 'Debe empezar con https://' });
   });

@@ -191,7 +191,7 @@ export class StudentsComponent {
           !texto ||
           e.nombre.toLowerCase().includes(texto) ||
           e.ci.includes(texto) ||
-          !!e.rude?.includes(texto),
+          !!e.rude?.toLowerCase().includes(texto),
       );
   });
 
@@ -228,7 +228,7 @@ export class StudentsComponent {
     validate(s.rude, ({ value }) => {
       const rude = value().replace(/\s/g, '');
       return rude && !PATRON_RUDE.test(rude)
-        ? { kind: 'rude', message: 'Solo números, normalmente 15. Cópialo de la libreta o del SIE.' }
+        ? { kind: 'rude', message: 'Son números y a veces una letra al final. Cópialo de la libreta o del SIE.' }
         : undefined;
     });
     required(s.fechaNacimiento, { message: 'Indica la fecha de nacimiento.' });
@@ -281,7 +281,7 @@ export class StudentsComponent {
         const saved = await firstValueFrom(
           this.personas.guardarEstudiante({
             ...m,
-            rude: m.rude.replace(/\s/g, ''),
+            rude: m.rude.replace(/\s/g, '').toUpperCase(),
             nombre: personFullName(m),
             paraleloId: Number(m.paraleloId),
             id: this.editando()?.id,

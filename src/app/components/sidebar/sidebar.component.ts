@@ -24,6 +24,7 @@ import { SPACE_ROLE_LABEL, SPACE_TYPE_LABEL } from '../../core/models/space.mode
 import { subjectIcon } from '../../shared/ui/academic-icons';
 import { SelectComponent } from '../../shared/ui/select.component';
 import { AccountProfileService } from '../../services/account-profile.service';
+import { InstitutionService } from '../../services/institution.service';
 import type { UserProfile } from '../../core/models/profile.model';
 import { NavItem, NavModule, navegacion } from './sidebar.navigation';
 import { NotificationBellComponent } from '../../shared/dashboard/notification-bell.component';
@@ -46,6 +47,7 @@ export class SidebarComponent {
   protected readonly session = inject(SessionService);
   private perfilService = inject(AccountProfileService);
   private injector = inject(Injector);
+  private institucion = inject(InstitutionService);
 
   // Íconos usados directamente en la plantilla
   readonly faAnglesLeft = faAnglesLeft;
@@ -65,6 +67,16 @@ export class SidebarComponent {
   // Espacio y rol activos (el layout se recrea al cambiar de espacio)
   readonly membresia = this.session.activeMembership;
   readonly espacio = computed(() => this.membresia()?.espacio ?? null);
+  // Logo del colegio en el selector de espacio (en vez del ícono genérico)
+  private readonly logoColegio = rxResource({
+    params: () => {
+      const e = this.espacio();
+      return e?.tipo === 'colegio' ? { id: e.id, version: this.institucion.logoVersion() } : undefined;
+    },
+    stream: ({ params }) => this.institucion.getLogo(params.id),
+  });
+  readonly logo = computed(() => (this.espacio()?.tipo === 'colegio' ? (this.logoColegio.value() ?? '') : ''));
+  readonly logoRoto = linkedSignal({ source: this.logo, computation: () => false }); // vuelve a intentar si cambia la URL
   readonly rol = computed(() => this.membresia()?.rol ?? null);
   private readonly slug = computed(() => this.espacio()?.slug ?? '');
 
@@ -125,11 +137,13 @@ export class SidebarComponent {
     { initialValue: this.router.url }
   );
 
-  // Módulo activo: sigue a la ruta, pero se puede cambiar a mano desde el riel
-  readonly activeModuleId = linkedSignal(() => this.moduloParaUrl(this.url()));
-  readonly activeModule = computed(
-    () => this.modules().find((m) => m.id === this.activeModuleId()) ?? this.modules()[0]
-  );
+  // Módulo de la ruta actual: queda abierto y marcado en el árbol
+  readonly moduloActivo = computed(() => this.moduloParaUrl(this.url()));
+  // Grupos abiertos del árbol: el del módulo actual se abre solo; los demás, a mano
+  readonly abiertos = linkedSignal<string, ReadonlySet<string>>({
+    source: this.moduloActivo,
+    computation: (id, previo) => new Set([...(previo?.value ?? []), id]),
+  });
 
   readonly collapsed = signal(this.readCollapsed());
 
@@ -146,11 +160,29 @@ export class SidebarComponent {
     return `/${this.slug()}/${route}`;
   }
 
-  selectModule(id: string): void {
-    this.activeModuleId.set(id);
-    if (this.collapsed()) {
-      this.setCollapsed(false);
-    }
+  // Un módulo con un solo link (Inicio, Pensiones…) se muestra como link directo, sin abrir nada
+  esDirecto(modulo: NavModule): boolean {
+    const [seccion, ...resto] = modulo.sections;
+    return !resto.length && !seccion.title && !seccion.misCursos && seccion.items.length === 1;
+  }
+
+  abierto(id: string): boolean {
+    return this.abiertos().has(id);
+  }
+
+  alternarGrupo(id: string): void {
+    this.abiertos.update((actual) => {
+      const nuevo = new Set(actual);
+      if (nuevo.has(id)) nuevo.delete(id);
+      else nuevo.add(id);
+      return nuevo;
+    });
+  }
+
+  // Desde el menú contraído: lo abre con ese grupo desplegado
+  abrirModulo(id: string): void {
+    this.abiertos.update((actual) => new Set([...actual, id]));
+    this.setCollapsed(false);
   }
 
   toggleCollapsed(): void {

@@ -53,7 +53,7 @@ import { TERMS_DATE_LABEL } from './legal-version';
       </ul>
 
       <h2>6. Dónde se guardan</h2>
-      <p>Usamos proveedores que guardan los datos por nosotros y no pueden usarlos para otra cosa: <strong>DigitalOcean</strong> (servidores y base de datos), <strong>Cloudflare</strong> (página web, protección y archivos) y un servicio de envío de correos. Sus servidores pueden estar fuera de Bolivia.</p>
+      <p>Usamos proveedores que guardan los datos por nosotros y no pueden usarlos para otra cosa: <strong>DigitalOcean</strong> (servidores y base de datos), <strong>Cloudflare</strong> (página web, protección y archivos) y un servicio de envío de correos. Para enterarnos de las fallas usamos <strong>Sentry</strong>: recibe el error y los datos técnicos del navegador, sin tu nombre, tus notas ni lo que escribes. Sus servidores pueden estar fuera de Bolivia.</p>
 
       <h2>7. Cómo los protegemos</h2>
       <p>Conexión cifrada (HTTPS), contraseñas guardadas de forma que nadie puede leerlas, separación de datos por colegio, límite de intentos para entrar y respaldos.</p>

@@ -105,7 +105,7 @@ export function sieToWorkbook(file: SieFile, yearId: number, groups: ImportClass
       nombres: titulo(e.nombres),
       ...apellidos(e),
       ci: text(e.ci),
-      rude: text(e.rude).replace(/\s/g, ''),
+      rude: text(e.rude).replace(/\s/g, '').toUpperCase(),
       fechaNacimiento: text(e.fechaNacimiento),
       curso: courseLabel({ nivel: curso.nivel, grado: curso.grado, letra: curso.paralelo, turno: curso.turno }),
     })),

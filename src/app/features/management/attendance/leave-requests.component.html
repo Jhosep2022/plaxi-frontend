@@ -51,6 +51,7 @@
                 }
               </strong>
               <small>{{ item.solicitante }}</small>
+              <small class="enviada">Enviada el {{ enviada(item.licencia) }}</small>
             </div>
             <span class="ui-badge" [class]="'estado-' + item.licencia.estado"
               >{{ rango(item.licencia) }} ·

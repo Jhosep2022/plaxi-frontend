@@ -61,7 +61,7 @@
           @if (d.lista.kind === 'attendance-by-parallel') {
             <app-attendance-by-parallel [items]="d.lista.items" />
           } @else {
-            <app-item-list [items]="d.lista.items" />
+            <app-item-list [items]="d.lista.items" [porPagina]="5" [nombre]="d.lista.titulo.toLowerCase().replace('mis ', '')" />
           }
         </app-dash-card>
       </div>

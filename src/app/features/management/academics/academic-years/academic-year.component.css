@@ -105,3 +105,9 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+
+.acciones-activa {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

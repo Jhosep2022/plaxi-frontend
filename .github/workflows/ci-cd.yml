@@ -50,6 +50,20 @@ jobs:
             if (antes === despues) { console.error('No encontré PRIMEUI_LICENSE vacía en ' + f); process.exit(1); }
             fs.writeFileSync(f, despues);
           "
+      # Dirección pública del proyecto de Sentry (variable del repositorio, no es un secreto). Sin ella no se avisa de errores.
+      - name: Dirección de Sentry
+        env:
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+        run: |
+          if [ -z "$SENTRY_DSN" ]; then echo "::warning::Falta la variable SENTRY_DSN"; exit 0; fi
+          node -e "
+            const fs = require('fs');
+            const f = 'src/environments/sentry.ts';
+            const antes = fs.readFileSync(f, 'utf8');
+            const despues = antes.replace(\"SENTRY_DSN: string = ''\", 'SENTRY_DSN: string = ' + JSON.stringify(process.env.SENTRY_DSN));
+            if (antes === despues) { console.error('No encontré SENTRY_DSN vacía en ' + f); process.exit(1); }
+            fs.writeFileSync(f, despues);
+          "
       - name: Compilación de producción
         run: npx ng build
       - uses: actions/upload-artifact@v4
