@@ -1,4 +1,4 @@
-import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, ErrorHandler, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { environment } from '../environments/environment';
 import { firstValueFrom } from 'rxjs';
 import { RouteReuseStrategy, TitleStrategy, provideRouter, withComponentInputBinding, withNavigationErrorHandler, withRouterConfig } from '@angular/router';
@@ -15,6 +15,7 @@ import AuraTooltip from '@primeuix/themes/aura/tooltip';
 import { routes } from './app.routes';
 import { AulixTitleStrategy, RecrearConParametrosStrategy } from './core/routing/router-strategies';
 import { apiAuthInterceptor } from './core/api/api-auth.interceptor';
+import { ReportingErrorHandler } from './core/errors/reporting-error-handler';
 import { handleNavigationError } from './core/routing/navigation-errors';
 import { SessionService } from './core/auth/session.service';
 
@@ -25,6 +26,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     // Reporta errores no capturados (sin zone.js no se interceptan automáticamente)
     provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: ReportingErrorHandler },
     provideAppInitializer(() => firstValueFrom(inject(SessionService).restoreSession())),
     provideAnimationsAsync(),
     // These are the only PrimeNG visuals in use (toasts, tooltips and the notices popover); include each so it keeps its theme.
